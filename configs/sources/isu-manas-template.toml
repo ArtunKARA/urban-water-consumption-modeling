@@ -1,0 +1,33 @@
+# Institutional source mapping template for the Manas / ISU pilot delivery.
+#
+# IMPORTANT:
+# 1. Requires the isolated institutional runtime environment (UW_ENV=institutional) and separate DB/storage.
+# 2. All column names under [sources.meter_readings.fields] below are PLACEHOLDERS and MUST be
+#    verified against the anonymized Manas/ISU sample file and official field dictionary before use:
+#      - Confirm exact delimiter ("," vs ";"), decimal separator, and timezone offset handling.
+#      - Confirm whether readings are cumulative index, interval volume, or pulse counts and their unit ("L", "m3", "pulse").
+#      - Confirm stable provider event identity (do not synthesize event_id from timestamp + value) and revision semantics.
+#      - Confirm whether received_at reflects true source receipt time ("source_receipt").
+# 3. Never embed credentials, tokens, local file secrets, or real subscriber identifiers in this file.
+#    Set UW_INSTITUTIONAL_SOURCE_PATH in the isolated institutional environment before running uw deliver.
+[sources.meter_readings]
+namespace = "isu-manas-pilot"
+family = "meter_measurements"
+data_kind = "institutional"
+reader = "local_file_v1"
+normalizer = "mapped_csv_v1"
+path_env = "UW_INSTITUTIONAL_SOURCE_PATH"
+receipt_basis = "source_receipt"
+value_semantics = "as_delivered"
+
+[sources.meter_readings.fields]
+# Placeholder columns awaiting Manas/ISU field dictionary confirmation:
+event_id = "MANAS_OLAY_ID"                # Provider stable reading/event ID
+stream_code = "MANAS_AKIS_KODU"           # Pseudonymous stream/meter-channel code (matches registry.json)
+revision = "MANAS_REVIZYON_NO"            # Integer revision >= 1 (optional if provider sends immutable events)
+kind = "MANAS_OLCUM_TURU"                 # "index" | "interval" | "pulse" (or move to [constants] if fixed)
+interval_start = "MANAS_DONEM_BASLANGIC"  # ISO-8601 with offset; required for "interval", empty otherwise
+occurred_at = "MANAS_OLCUM_ZAMANI"        # ISO-8601 with offset (e.g., +03:00 for Europe/Istanbul)
+received_at = "MANAS_ALIM_ZAMANI"         # ISO-8601 with offset; source receipt timestamp
+value = "MANAS_DEGER"                     # Non-negative decimal reading value
+unit = "MANAS_BIRIM"                      # "L" | "m3" | "pulse" (or move to [constants] if fixed)

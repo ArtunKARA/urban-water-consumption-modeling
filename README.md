@@ -124,12 +124,22 @@ lisans, birim, zaman, kapsam ve etiket sınırlarını kaydeder. Yeni kaynaklar�
 kanonik eğitim adaptörleri bu inceleme katmanından sonra tamamlanacaktır.
 
 [hihAigua kaynak adaptörü](docs/hihaigua-reference.md), 10 hanenin 20 ayrı su
-akışını gerçek dosyalardan hazırlıyor. Birim kanıtı eksikken kanonik yayını kapalı
-tutuyor; `notebooks/04_hihaigua_reference.ipynb` kaynak/kalite incelemesini açar.
+akışını gerçek dosyalardan hazırlıyor. [Yayınevi kanıtıyla m³ birimi doğrulandı](docs/hihaigua-unit-review.md);
+iki bileşenin kaynak noktaları mevcut `mapped_csv_v1` arabirimini kullanıyor.
+`notebooks/04_hihaigua_reference.ipynb` kaynak/kalite incelemesini açar.
 
 [Günlük sayaç hedefi incelemesi](docs/hihaigua-counter-days.md), UTC günlerinde
 endeksten tek değer/aralık çıkarıyor; eksik gün veya sınır tüketimi uydurmuyor.
 `notebooks/05_hihaigua_counter_days.ipynb` sonuçları ve hane grafiğini gösterir.
+
+[hihAigua UTC günlük tahmin deneyi](docs/hihaigua-forecast-reference.md), iki su
+bileşeninde 18:00/23:00 ve varsayımsal 0/15 dakika erişim gecikmesini ayrı çalıştırır.
+`notebooks/07_hihaigua_utc_forecast.ipynb` model sonuçlarını, kapsamı ve sınırları açar.
+Bu, doğrulanmış yerel takvim veya canlı saha başarısı değildir.
+
+[Derin model denetimi](docs/hihaigua-forecast-audit.md), kayıtlı modelleri ve ham
+veriden özellik üretimini doğrular; hane/ay kapsamını ve eşit hane ağırlıklı hataları
+gösterir. `notebooks/08_hihaigua_forecast_audit.ipynb` sonuçları incelemek içindir.
 
 ## Belgeler ve kapsam
 
@@ -141,6 +151,7 @@ endeksten tek değer/aralık çıkarıyor; eksik gün veya sınır tüketimi uyd
 - [Veri/model akış haritası denetimi ve düzeltmeler](docs/contracts/model-flow-audit.md)
 - [Araştırma girdi/çıktı JSON sözleşmesi — v0.1 taslak](docs/contracts/research-data-contract.v0.1.schema.json)
 - [Mimari ve değişmezler](docs/architecture.md)
+- [Kod haritası — klasörler, sorumluluklar ve değişiklik kuralları](docs/code-map.md)
 - [Değiştirilebilir kaynaklar ve adaptör arabirimleri — tasarım](docs/source-adapters.md)
 - [Dosya/HTTP kaynak noktaları — çalışan kod ve kullanım](docs/source-adapters-usage.md)
 - [Sentetik veri → açık araştırma verisi → API geçiş planı](docs/research-data-bootstrap.md)
@@ -149,6 +160,9 @@ endeksten tek değer/aralık çıkarıyor; eksik gün veya sınır tüketimi uyd
 - [İndirilen açık veriler, uygunluk analizi ve hazırlama komutları](docs/public-data-library.md)
 - [hihAigua adaptörü — gerçek kaynak hazırlığı, kalite ve birim kapısı](docs/hihaigua-reference.md)
 - [hihAigua günlük hedefleri — tek değer, aralık, bilgi zamanı ve sınırlar](docs/hihaigua-counter-days.md)
+- [hihAigua birim kanıtı, kaynak arabirimi ve litreli günlük sınırlar](docs/hihaigua-unit-review.md)
+- [hihAigua ilk UTC günlük model deneyi — yöntemler, zaman ve hane ayrımı](docs/hihaigua-forecast-reference.md)
+- [hihAigua derin denetimi — model tekrarı, kapsam ve hane bazında hatalar](docs/hihaigua-forecast-audit.md)
 - [Veri sözlüğü](docs/data-dictionary.md)
 - [Yedekleme, kurtarma ve işletim](docs/operations.md)
 - [Araştırma protokolleri](research/experiments/protocols.toml)
@@ -156,6 +170,6 @@ endeksten tek değer/aralık çıkarıyor; eksik gün veya sınır tüketimi uyd
 - [İlk paket doğrulama sonuçları](docs/validation.md)
 - [On inceleme bulgusunun düzeltmeleri](docs/audit-fixes.md)
 
-Sağlayıcıya özel gerçek veri adaptörü, kapsamlı davranış simülatörü, üç makalenin model/dağıtık/formal
+Kurum sağlayıcısına özel canlı veri adaptörü, kapsamlı davranış simülatörü, üç makalenin model/dağıtık/formal
 deneyleri ve panel sonraki teslimatlardır. İlk gerçek veri geçişinden önce kurumun
 erişim, saklama ve sağlayıcı sözleşmesi koşulları tamamlanacaktır.

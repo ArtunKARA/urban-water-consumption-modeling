@@ -20,6 +20,7 @@ from urban_water.datasets import file_sha
 from urban_water.db import PROJECT_ROOT
 from urban_water_research.daily_benchmark import paired_tables, run_benchmark, scores, verify_run
 from urban_water_research.daily_data import (
+    EXCLUSION_PRIORITY,
     HISTORY_FEATURES,
     INTRADAY_FEATURES,
     ExperimentConfig,
@@ -132,6 +133,44 @@ def test_unmatched_issuance_eligibility_is_counted(hours, config):
     )
     assert inventory["paired_unmatched_by_hour"]["18"] >= 1
     assert any(r["reason"] == "intraday_grid_incomplete" for r in excluded)
+
+
+def test_exclusion_priority_order_is_preserved(hours, config):
+    assert EXCLUSION_PRIORITY == (
+        "target_grid_incomplete",
+        "history_grid_incomplete",
+        "history_not_available_before_issuance",
+        "intraday_grid_incomplete",
+    )
+    zone = ZoneInfo(config.timezone)
+    target_hr = datetime(2022, 3, 10, 2, tzinfo=zone).astimezone(UTC)
+    history_hr = datetime(2022, 3, 8, 2, tzinfo=zone).astimezone(UTC)
+    intraday_hr = datetime(2022, 3, 9, 10, tzinfo=zone).astimezone(UTC)
+
+    def reasons_for(dropped: set[datetime], cfg: ExperimentConfig) -> set[tuple[int, str]]:
+        changed = [h for h in hours if not (h.household == "A" and h.start in dropped)]
+        _, excluded, _ = build_examples(changed, cfg)
+        return {
+            (r["issuance_hour"], r["reason"])
+            for r in excluded
+            if r["household"] == "A" and r["target_day"] == "2022-03-10"
+        }
+
+    assert reasons_for({target_hr, history_hr, intraday_hr}, config) == {
+        (18, "target_grid_incomplete"),
+        (23, "target_grid_incomplete"),
+    }
+    assert reasons_for({history_hr, intraday_hr}, config) == {
+        (18, "history_grid_incomplete"),
+        (23, "history_grid_incomplete"),
+    }
+    raw_delayed = config.model_dump()
+    raw_delayed["availability_delay_minutes"] = 1440
+    delayed_config = ExperimentConfig.model_validate(raw_delayed)
+    assert reasons_for({intraday_hr}, delayed_config) == {
+        (18, "history_not_available_before_issuance"),
+        (23, "history_not_available_before_issuance"),
+    }
 
 
 def test_zero_volume_target_and_zero_wape_denominator(hours, config):

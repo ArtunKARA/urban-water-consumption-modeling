@@ -1,0 +1,39 @@
+{
+  "schema": "urban-water.counter-forecast-protocol.v1",
+  "experiment_id": "hihaigua-utc-daily-v1",
+  "model_flow": "F01",
+  "offline_reference_training_allowed": true,
+  "scope": "Counterfactual archive replay in explicit epoch UTC, not verified Spanish civil time or operational forecasting",
+  "timezone": "UTC",
+  "components": ["water", "hotWater"],
+  "issuance_hours": [18, 23],
+  "assumed_delay_minutes": [0, 15],
+  "availability_rule": "Required observation timestamp plus hypothetical constant delay strictly before issuance/fit; archive receipt remains separate",
+  "lookback_days": 28,
+  "minimum_exact_history_days": 14,
+  "start_date": "2025-01-01",
+  "validation_start": "2025-09-01",
+  "test_start": "2025-11-01",
+  "end_exclusive": "2026-01-01",
+  "fit_origins_utc": ["2025-08-31T00:00:00+00:00", "2025-10-31T00:00:00+00:00"],
+  "holdout_households": ["HIHAIGUA-H08", "HIHAIGUA-H09"],
+  "fit_target_rule": "Only exact recorded-counter daily targets with required label observation plus assumed delay strictly before fit origin; never use bounded midpoints",
+  "prediction_rule": "Emit for every target day with sufficient past exact history, independent of future target status; report exclusions and all target statuses",
+  "intraday_rule": "Bounded increment from day-start bracket to last available sample; no extrapolation from that sample to issuance, no future boundary sample",
+  "evaluation_rule": "Point MAE/RMSE/WAPE only on exact recorded-counter subset; absolute-error lower/upper envelopes on all resolvable bounds. No prediction interval coverage claim",
+  "selection_rule": "Fixed methods/parameters, no test-driven tuning. Validation diagnostic only; November fit can use past validation labels",
+  "methods": ["weekly_with_history_fallback", "history_only", "history_plus_intraday"],
+  "model": {
+    "loss": "poisson", "max_iter": 100, "learning_rate": 0.1,
+    "max_leaf_nodes": 15, "min_samples_leaf": 20,
+    "early_stopping": false, "random_state": 42
+  },
+  "limitations": [
+    "Ten households; selected exact-day training can induce night-use and coverage selection bias",
+    "Recorded counter resolution is 1 L; exact counter differences are not calibrated physical truth",
+    "Constant delay is an assumption, not measured historic arrival or a backfill/revision simulation",
+    "Hidden resets and physical clock errors cannot be excluded from this archive",
+    "No whole-house cold/hot summation; no actual ISU population inference",
+    "Generic source/model readiness flags remain false; authorization is limited to this offline protocol"
+  ]
+}

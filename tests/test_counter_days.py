@@ -267,6 +267,42 @@ def test_fast_reader_rejects_implicit_float_precision(tmp_path, preparation_scri
         preparation_script.read_counter_samples(path, "s")
 
 
+def test_microsecond_counter_clock_is_preserved(tmp_path, preparation_script):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    path = tmp_path / "counters.parquet"
+    write_samples(path, clock_type=pa.timestamp("us", tz="UTC"))
+    table = pq.read_table(path)
+    clocks = [START + timedelta(microseconds=1 + i * 7 * 60 * 1000000) for i in range(3)]
+    table = table.set_column(
+        table.schema.get_field_index("occurred_at"),
+        "occurred_at",
+        pa.array(clocks, type=pa.timestamp("us", tz="UTC")),
+    )
+    pq.write_table(table, path)
+    assert [r.time for r in preparation_script.read_counter_samples(path, "s")] == clocks
+
+
+def test_sub_microsecond_clock_loss_is_rejected(tmp_path, preparation_script):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    path = tmp_path / "counters.parquet"
+    write_samples(path, clock_type=pa.timestamp("ns", tz="UTC"))
+    table = pq.read_table(path)
+    clocks = table["occurred_at"].cast(pa.int64()).to_pylist()
+    clocks[0] += 1
+    table = table.set_column(
+        table.schema.get_field_index("occurred_at"),
+        "occurred_at",
+        pa.array(clocks, type=pa.timestamp("ns", tz="UTC")),
+    )
+    pq.write_table(table, path)
+    with pytest.raises(pa.ArrowInvalid, match="lose data"):
+        preparation_script.read_counter_samples(path, "s")
+
+
 @pytest.fixture
 def frozen_run(tmp_path):
     import pyarrow as pa

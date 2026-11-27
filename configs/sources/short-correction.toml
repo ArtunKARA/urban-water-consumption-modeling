@@ -1,0 +1,21 @@
+# Revision-2 correction delivery for short-delivery (updates evt-short-03 from 11.75 L to 15.75 L).
+[sources.meter_readings]
+namespace = "short-delivery"
+family = "meter_measurements"
+data_kind = "synthetic"
+reader = "local_file_v1"
+normalizer = "mapped_csv_v1"
+path = "../../var/deliveries/packages/short/measurements_correction.csv"
+receipt_basis = "source_receipt"
+value_semantics = "as_delivered"
+
+[sources.meter_readings.fields]
+event_id = "reading_id"
+stream_code = "stream_code"
+revision = "revision"
+kind = "kind"
+interval_start = "period_start"
+occurred_at = "period_end"
+received_at = "arrived_at"
+value = "value"
+unit = "unit"

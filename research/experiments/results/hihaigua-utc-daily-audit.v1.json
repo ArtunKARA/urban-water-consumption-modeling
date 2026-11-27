@@ -1,0 +1,47 @@
+{
+  "schema": "urban-water.counter-forecast-audit.v1",
+  "completed_at": "2026-11-05T14:23:28.874981+00:00",
+  "source_run": "C:\\Users\\CODEIDENT1\\Desktop\\Projects\\Okul\\Tez\\urban-water-consumption-modeling\\var\\experiments\\hihaigua-utc-daily-v1\\d87b3fe5601449f8a64f8053377fb8e4",
+  "source_manifest_sha256": "d3779ecb6edb4c74864ebed257b9ee630c47ecc478c42d195eb4b3c04b8fff8f",
+  "audit_directory": "var\\audits\\counter-forecast\\fbd57bd7ef4c4561b71b6335c5708516",
+  "checks": {
+    "verified": true,
+    "examples": 26556,
+    "predictions": 31728,
+    "files": 78,
+    "operational_readiness": false,
+    "semantic_audit_passed": true,
+    "coverage_candidates": 29200,
+    "reports_recomputed": 3,
+    "models_replayed": 64,
+    "feature_rebuild": {
+      "matched_examples": 26556,
+      "matched_exclusions": 2644,
+      "candidates": 29200,
+      "source_units_explicit": true
+    }
+  },
+  "maximum_model_replay_difference_liters": 0.0,
+  "code_sha256": {
+    "packages\\research\\src\\urban_water_research\\counter_audit.py": "befcbd2e2c2d454124b2558e92339dc24d9f2919cb210d1773a6818b0c897593",
+    "packages\\research\\src\\urban_water_research\\counter_diagnostics.py": "a4721fb129789a5247274f2564b86250d596a3c27db287f9b7f729209836c61e",
+    "packages\\research\\src\\urban_water_research\\counter_forecast.py": "f4b241463c621a7b9dd6b65cae6bde7d6131969523fe571c7a62a5d2745cb696",
+    "packages\\research\\src\\urban_water_research\\counter_io.py": "77e3668d5bdf2922666ecb04208cb6ef0825fb0ecc09f1ada3b0fe2e91e10082"
+  },
+  "audit_runner_sha256": "24fcd5066e11957afa486549a8b8d7c3082ead393f2affc57ad1ddde1e10a545",
+  "original_code_matches_current": {
+    "packages\\research\\src\\urban_water_research\\counter_benchmark.py": false,
+    "packages\\research\\src\\urban_water_research\\counter_forecast.py": false,
+    "packages\\research\\src\\urban_water_research\\counter_io.py": false
+  },
+  "files": {
+    "checks.json": "23d0d781c001e4d2e014511c611182a186916eb16958eab2209989fb9a0a1f5a",
+    "diagnostics.json": "389351bc10d99af9930cd39130e4f763093f92d1f66aa643b491fbf3cc3edfb0",
+    "forecast-coverage.png": "847c1bb664ebc9cf6f532ca4079353d3b5511c8ba3739704ef3e7a1d46b1e3c6",
+    "forecast-coverage.svg": "4224ecc86a864c507d8f7ea3a6eec5aaa9c13e37dab763ec2b8728dcb724f198"
+  },
+  "source_manifest_unchanged": true,
+  "models_refitted": false,
+  "hyperparameters_changed": false,
+  "operational_readiness": false
+}

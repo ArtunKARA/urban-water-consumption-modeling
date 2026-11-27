@@ -120,6 +120,14 @@ def mutate(plan, case):
         forecast["variants"][0]["gate_fields"] = ["weather_issued", "area"]
     elif case == "no_core_features":
         profile["inputs"] = [pair for pair in profile["inputs"] if pair[1] != "feature"]
+    elif case == "widened_allowed_roles":
+        plan["fields"]["consent"]["allowed_roles"] = ["feature"]
+    elif case == "duplicate_variant":
+        profile["variants"].append(copy.deepcopy(profile["variants"][0]))
+    elif case == "invalid_scenario_variant":
+        profile["variants"][-1]["mode"] = "scenario"
+    elif case == "missing_nonweather_gate":
+        profile["base_gates"].remove("coverage")
     else:
         raise AssertionError(case)
 
@@ -159,6 +167,10 @@ def mutate(plan, case):
         "misplaced_weather_gate",
         "weather_required_for_base",
         "no_core_features",
+        "widened_allowed_roles",
+        "duplicate_variant",
+        "invalid_scenario_variant",
+        "missing_nonweather_gate",
     ],
 )
 def test_bad_plan_revisions_fail_closed(api, case):
@@ -534,4 +546,13 @@ def test_experiment_comparisons_keep_isolation(api, model_id, key, value):
     plan = copy.deepcopy(api.plan)
     next(m for m in plan["models"] if m["id"] == model_id)["experiment_design"][key] = value
     with pytest.raises(ValueError):
+        api.checks.validate(plan, api.contract)
+
+
+def test_invalid_base_gates_reported_before_missing_core_features(api):
+    plan = copy.deepcopy(api.plan)
+    profile = next(m for m in plan["models"] if m["id"] == "P01")
+    profile["base_gates"] = "coverage"
+    profile["inputs"] = [pair for pair in profile["inputs"] if pair[1] != "feature"]
+    with pytest.raises(ValueError, match=r"^Expected string list: P01\.base_gates$"):
         api.checks.validate(plan, api.contract)

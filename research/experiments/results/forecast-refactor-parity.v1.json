@@ -1,0 +1,72 @@
+{
+  "schema": "urban-water.forecast-refactor-parity.v1",
+  "review_date": "2026-11-06",
+  "workspace_code_sha256": "04d39c7878b65e652fbc2e9f216e847f5826d34531cffeb2d185345d58258ff6",
+  "runs": {
+    "hihaigua": {
+      "original_directory": "var\\experiments\\hihaigua-utc-daily-v1\\d87b3fe5601449f8a64f8053377fb8e4",
+      "verification_directory": "var\\refactor-validation\\hihaigua\\f28d391e14444d04844c02a581023a99",
+      "original_manifest_sha256": "d3779ecb6edb4c74864ebed257b9ee630c47ecc478c42d195eb4b3c04b8fff8f",
+      "verification_manifest_sha256": "9152adcd11b825b476cd8d7d95911ccc87452ff72a46547915edbf0ea0758053",
+      "artifacts_compared": 78,
+      "byte_identical_artifacts": 77,
+      "byte_identical_model_bundles": 64,
+      "predictions": 31728,
+      "svg_equal_after_normalizing_generated_ids_and_creation_date": true,
+      "published_pointer_retained": true
+    },
+    "aalborg": {
+      "original_directory": "var\\experiments\\aalborg-daily-v1\\7e387da7b7fb45c4871ad8b78121837f",
+      "verification_directory": "var\\refactor-validation\\aalborg\\8dfcf2a535e54e058502f891659a3f60",
+      "original_manifest_sha256": "1709e50c7ab186226ec6f4dbc7de385bbb12c80c5a1bbfac10a29f0b9769a1ed",
+      "verification_manifest_sha256": "dc87f5f5ee0d8ffe951ad00b99cd2ef959de3e61a740b661a0fd31ee9104c4e4",
+      "artifacts_compared": 36,
+      "byte_identical_artifacts": 35,
+      "byte_identical_model_bundles": 24,
+      "predictions": 8712,
+      "svg_equal_after_normalizing_generated_ids_and_creation_date": true,
+      "published_pointer_retained": true
+    }
+  },
+  "frozen_counter_audit": {
+    "verified": true,
+    "examples": 26556,
+    "predictions": 31728,
+    "files": 78,
+    "operational_readiness": false,
+    "semantic_audit_passed": true,
+    "coverage_candidates": 29200,
+    "reports_recomputed": 3,
+    "models_replayed": 64,
+    "feature_rebuild": {
+      "matched_examples": 26556,
+      "matched_exclusions": 2644,
+      "candidates": 29200,
+      "source_units_explicit": true
+    }
+  },
+  "max_saved_model_replay_difference_liters": 0.0,
+  "full_suite": {
+    "passed": 384,
+    "skipped": 0
+  },
+  "notebooks": [
+    {
+      "name": "03_daily_forecast_reference.ipynb",
+      "code_cells": 4,
+      "errors": 0
+    },
+    {
+      "name": "07_hihaigua_utc_forecast.ipynb",
+      "code_cells": 4,
+      "errors": 0
+    },
+    {
+      "name": "08_hihaigua_forecast_audit.ipynb",
+      "code_cells": 4,
+      "errors": 0
+    }
+  ],
+  "protocol_or_hyperparameter_changes": false,
+  "new_scientific_validation": false
+}

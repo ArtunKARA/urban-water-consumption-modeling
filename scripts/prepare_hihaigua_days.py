@@ -6,18 +6,18 @@ import math
 import re
 import uuid
 from collections import Counter
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from statistics import median
 
 import pyarrow as pa
-import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import urban_water_research.counter_days as algorithm
 from urban_water.db import PROJECT_ROOT
 from urban_water.sources import hihaigua_reference as reference
-from urban_water_research.counter_days import CounterSample, calendar_day_bounds
+from urban_water_research.counter_days import calendar_day_bounds
+from urban_water_research.counter_io import read_counter_samples
 
 POLICY = PROJECT_ROOT / "research/experiments/hihaigua-counter-days-v1.json"
 OUTPUT = PROJECT_ROOT / "var/research/hihaigua/v2/counter-days"
@@ -31,35 +31,6 @@ DECIMALS = {
     "end_boundary_lower_source",
     "end_boundary_upper_source",
 }
-
-
-def read_counter_samples(path, stream_code):
-    """Read exact decimals and absolute clocks without costly Arrow scalar conversion."""
-    table = pq.read_table(
-        path,
-        filters=[("stream_code", "=", stream_code)],
-        columns=["occurred_at", "counter_value", "event_id", "quality_flags"],
-    )
-    if not pa.types.is_timestamp(table["occurred_at"].type) or not table["occurred_at"].type.tz:
-        raise ValueError("source counter timestamps require an explicit timezone")
-    if not pa.types.is_decimal(table["counter_value"].type):
-        raise ValueError("source counter values require an exact Arrow decimal type")
-    clocks = pc.cast(
-        pc.cast(table["occurred_at"], pa.timestamp("ms", tz="UTC")), pa.int64()
-    ).to_pylist()
-    values = pc.cast(table["counter_value"], pa.string()).to_pylist()
-    identities = table["event_id"].to_pylist()
-    issues = table["quality_flags"].to_pylist()
-    epoch = datetime(1970, 1, 1, tzinfo=UTC)
-    return [
-        CounterSample(
-            epoch + timedelta(milliseconds=clock),
-            Decimal(value) if value is not None else None,
-            identity,
-            "text_epoch_clock_mismatch" in flags,
-        )
-        for clock, value, identity, flags in zip(clocks, values, identities, issues, strict=True)
-    ]
 
 
 def save_rows(path, records):
@@ -162,7 +133,8 @@ def plot_statuses(directory, summaries, policy):
     figure.text(
         0.5,
         0.025,
-        "Kümülatif endeks sürekliliği varsayılır. Hacim birimi ve fiziksel doğruluk doğrulanmadı.\n"
+        "Kümülatif endeks sürekliliği varsayılır. "
+        "Kayıtlı endeksin belirlenebilirliği fiziksel doğruluk değildir.\n"
         "Kaynak: hihAigua v2, doi:10.5281/zenodo.21704780. Model eğitimi yapılmadı.",
         ha="center",
         fontsize=8,

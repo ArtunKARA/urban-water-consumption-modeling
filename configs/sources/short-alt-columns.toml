@@ -1,0 +1,23 @@
+# Alternative Turkish column mapping and semicolon delimiter for the same short-delivery events.
+# Preserves namespace = "short-delivery" so canonical event identity is transport- and schema-invariant.
+[sources.meter_readings]
+namespace = "short-delivery"
+family = "meter_measurements"
+data_kind = "synthetic"
+reader = "local_file_v1"
+normalizer = "mapped_csv_v1"
+path = "../../var/deliveries/packages/short/measurements_alt_columns.csv"
+delimiter = ";"
+receipt_basis = "source_receipt"
+value_semantics = "as_delivered"
+
+[sources.meter_readings.fields]
+event_id = "olay_kodu"
+stream_code = "akis_no"
+revision = "rev"
+kind = "olcum_turu"
+interval_start = "baslangic_ani"
+occurred_at = "bitis_ani"
+received_at = "alim_ani"
+value = "okuma_degeri"
+unit = "olcu_birimi"

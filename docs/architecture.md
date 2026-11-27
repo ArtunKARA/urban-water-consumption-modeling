@@ -7,6 +7,9 @@ Bu repo; veri sözleşmesi, kaynak saklama, kalıcı veri alımı, kalite, zaman
 işleme ve dondurulmuş araştırma çıktısının ortak çekirdeğidir. Python/CLI/notebook
 ilk kullanım yoludur. Panel daha sonraki teslimattır.
 
+Bir değişikliğin hangi pakete ait olduğunu görmek için [kod haritasına](code-map.md)
+bakın.
+
 Kaynakların reader/normalizer arabirimleri ve yapılandırmadan seçimi için
 [değiştirilebilir kaynak tasarımı](source-adapters.md) uygulama geçişini tarif eder.
 Dosya/tek HTTP yanıtı ve JSONL/eşlemeli CSV sayaç yolu uygulanmıştır;
@@ -15,9 +18,10 @@ Dosya/tek HTTP yanıtı ve JSONL/eşlemeli CSV sayaç yolu uygulanmıştır;
 ## Bağımlılık ve veri akışı
 
 ```text
-contracts <-- core <-- cli / worker / notebooks
-    ^                 ^
-    +-- simulator ----+ (yalnızca CLI üzerinden kaynak dosyası üretir)
+contracts <-- core <-- cli / worker
+    ^          ^
+    |          +-- research <-- deney komutları / notebook
+    +-- simulator <-- cli
 
 dosya / HTTP nesnesi -> sıkıştırılmış özgün baytlar + SHA256 + sabit eşleme
               -> source + kalıcı job
@@ -28,8 +32,9 @@ dosya / HTTP nesnesi -> sıkıştırılmış özgün baytlar + SHA256 + sabit e�
 ```
 
 Core simulator'ü veya truth dosyasını import etmez. Notebook iş mantığı barındırmaz.
-Bir workspace ve uv.lock kullanılır. Bu ilk paket model eğitimi, FastAPI ve panel
-gerektirmez; ağır ML bağımlılıkları sonraki deney paketleriyle gelir.
+Bir workspace ve uv.lock kullanılır. Çekirdek model eğitimi, FastAPI ve panel
+gerektirmez. Model eğitimi isteğe bağlı `research` paketi üzerinden dondurulmuş
+girdilerle çalışır.
 
 ## Veri sahipliği
 

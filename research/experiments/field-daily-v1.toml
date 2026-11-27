@@ -1,0 +1,21 @@
+experiment_id = "field-daily-v1"
+model_flow = "F01"
+scope = "field_and_synthetic_delivery_daily_f01"
+timezone = "Europe/Istanbul"
+issuance_hours = [18, 23]
+lookback_days = 28
+availability_delay_minutes = 0
+availability_rule = "provenance_received_at_strictly_before_issuance"
+receipt_basis = "source_receipt"
+value_semantics = "as_delivered"
+min_training_examples = 12
+seed = 42
+
+[model]
+loss = "poisson"
+max_iter = 50
+learning_rate = 0.1
+max_leaf_nodes = 31
+min_samples_leaf = 5
+early_stopping = false
+random_state = 42

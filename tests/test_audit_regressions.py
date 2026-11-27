@@ -173,6 +173,7 @@ def test_f02_upgrade_backfills_existing_measurements_without_rewriting_volume(
     assert migrate(restore_settings) == [
         "004_versioned_stream_configuration.sql",
         "005_source_adapters.sql",
+        "005b_institutional_environment.sql",
     ]
     with connect(restore_settings) as conn:
         row = conn.execute("SELECT * FROM current_measurement").fetchone()

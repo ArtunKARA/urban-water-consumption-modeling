@@ -242,7 +242,8 @@ def _semantic_roles(field: dict) -> set[str]:
     return set(ROLES)
 
 
-def validate(plan: dict, contract: dict) -> None:
+def _validate_plan_header(plan: dict) -> None:
+    """Validate top-level plan metadata, status, and required container sections."""
     _keys(
         plan,
         {
@@ -272,6 +273,10 @@ def validate(plan: dict, contract: dict) -> None:
     if not isinstance(plan["models"], list) or not plan["models"]:
         raise ValueError("Models must be a nonempty list")
     _strings(plan["global_controls"], "global_controls", True)
+
+
+def _validate_sources(sources: dict, contract: dict) -> None:
+    """Validate declared data sources and their contract schema definitions."""
     for sid, source in sources.items():
         _identifier(sid, "source")
         _keys(source, {"label", "status", "kind", "schema_definitions"}, set(), sid)
@@ -282,6 +287,10 @@ def validate(plan: dict, contract: dict) -> None:
         _strings(source["schema_definitions"], sid + ".schema_definitions", True)
         if not set(source["schema_definitions"]) <= contract["$defs"].keys():
             raise ValueError(f"Unknown schema definition for source: {sid}")
+
+
+def _validate_model_ids(plan: dict) -> list[str]:
+    """Validate model identifier uniqueness and the initial model reference."""
     ids = [m.get("id") for m in plan["models"] if isinstance(m, dict)]
     for mid in ids:
         _identifier(mid, "model")
@@ -289,6 +298,25 @@ def validate(plan: dict, contract: dict) -> None:
         raise ValueError("Model IDs must be unique")
     if plan["initial_model"] not in ids:
         raise ValueError("Unknown initial model")
+    return ids
+
+
+def _resolve_schema_ref(ref: object, contract: dict, fid: str) -> str:
+    """Resolve a local JSON pointer into the contract and return its $defs type name."""
+    if not isinstance(ref, str) or not ref.startswith("#/$defs/"):
+        raise ValueError(f"Invalid local schema reference: {fid}")
+    try:
+        value = contract
+        for part in ref[2:].split("/"):
+            value = value[part.replace("~1", "/").replace("~0", "~")]
+    except (KeyError, TypeError) as error:
+        raise ValueError(f"Unresolved schema reference: {fid}") from error
+    return ref.split("/")[2]
+
+
+def _validate_fields(fields: dict, sources: dict, model_ids: list[str], contract: dict) -> None:
+    """Validate field provenance, derivations, selectors, role bounds, and survey mapping."""
+    weather_names: set[str] | None = None
     for fid, field in fields.items():
         _identifier(fid, "field")
         _keys(
@@ -311,27 +339,22 @@ def validate(plan: dict, contract: dict) -> None:
         if ("schema_ref" in field) == ("derived_from" in field):
             raise ValueError(f"Use exactly one schema reference or derivation: {fid}")
         if "schema_ref" in field:
-            ref = field["schema_ref"]
-            if not isinstance(ref, str) or not ref.startswith("#/$defs/"):
-                raise ValueError(f"Invalid local schema reference: {fid}")
-            try:
-                value = contract
-                for part in ref[2:].split("/"):
-                    value = value[part.replace("~1", "/").replace("~0", "~")]
-            except (KeyError, TypeError) as error:
-                raise ValueError(f"Unresolved schema reference: {fid}") from error
-            if ref.split("/")[2] not in sources[field["source"]]["schema_definitions"]:
+            defn = _resolve_schema_ref(field["schema_ref"], contract, fid)
+            if defn not in sources[field["source"]]["schema_definitions"]:
                 raise ValueError(f"Source/schema mismatch: {fid}")
         else:
             _strings(field["derived_from"], fid + ".derived_from", True)
             if not isinstance(field.get("definition"), str) or not field["definition"].strip():
                 raise ValueError(f"Derived field needs a definition: {fid}")
         if "selector" in field:
-            names = contract["$defs"]["Weather"]["properties"]["variables"]["items"]["properties"][
-                "name"
-            ]["enum"]
-            if field.get("schema_ref") != "#/$defs/Weather/properties/variables" or (
-                field["selector"] not in {f"name={name}" for name in names}
+            if weather_names is None:
+                names = contract["$defs"]["Weather"]["properties"]["variables"]["items"][
+                    "properties"
+                ]["name"]["enum"]
+                weather_names = {f"name={name}" for name in names}
+            if (
+                field.get("schema_ref") != "#/$defs/Weather/properties/variables"
+                or field["selector"] not in weather_names
             ):
                 raise ValueError(f"Invalid weather selector: {fid}")
         if "allowed_roles" in field:
@@ -340,141 +363,177 @@ def validate(plan: dict, contract: dict) -> None:
                 raise ValueError(f"Field role restriction widens semantic permissions: {fid}")
         produced = sources[field["source"]]["kind"] == "model_output"
         if produced != ("producer_model" in field) or (
-            produced and field["producer_model"] not in ids
+            produced and field["producer_model"] not in model_ids
         ):
             raise ValueError(f"Missing/invalid producer model: {fid}")
         ancestors(fields, fid)
     for question in contract["$defs"]["SurveyAnswers"]["properties"]:
         if (
             question not in fields
-            or fields[question].get("schema_ref")
-            != (f"#/$defs/SurveyAnswers/properties/{question}")
+            or fields[question].get("schema_ref") != f"#/$defs/SurveyAnswers/properties/{question}"
             or fields[question]["source"] != "survey"
         ):
             raise ValueError(f"Survey field mapping mismatch: {question}")
-    for model in plan["models"]:
-        mid = model["id"]
-        _identifier(mid, "model")
-        _keys(
-            model,
-            {
-                "id",
-                "label",
-                "question",
-                "kind",
-                "stage",
-                "algorithm",
-                "baseline",
-                "target",
-                "inputs",
-                "outputs",
-                "metrics",
-                "split",
-                "requires",
-                "open",
-                "output_family",
-                "base_gates",
-                "optional_gates",
-                "variants",
-            },
-            {"documentation", "experiment_design"},
-            mid,
+
+
+def _validate_model_inputs(model: dict, fields: dict) -> dict[str, str]:
+    """Validate model input pairs, role permissions, and review/admin leakage."""
+    mid = model["id"]
+    roles: dict[str, str] = {}
+    for pair in model["inputs"]:
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError(f"Invalid input pair: {mid}")
+        fid, role = pair
+        if (
+            not isinstance(fid, str)
+            or not isinstance(role, str)
+            or fid not in fields
+            or role not in ROLES
+            or fid in roles
+        ):
+            raise ValueError(f"Invalid or duplicate input: {mid}/{fid}/{role}")
+        roles[fid] = role
+        if role not in (
+            _semantic_roles(fields[fid]) & set(fields[fid].get("allowed_roles", ROLES))
+        ):
+            raise ValueError(f"Forbidden field role: {mid}/{fid}/{role}")
+        if role in {"feature", "context"}:
+            for parent in ancestors(fields, fid):
+                ref = fields[parent].get("schema_ref", "")
+                if _semantic_roles(fields[parent]) == {"review"} or ref in {
+                    "#/$defs/SurveyResponse/properties/participation_consent",
+                    "#/$defs/SurveyResponse/properties/installation_consent",
+                }:
+                    raise ValueError(f"Review/admin information leaks through: {mid}/{fid}")
+    return roles
+
+
+def _validate_model_variants(
+    model: dict, roles: dict[str, str], fields: dict, sources: dict
+) -> None:
+    """Validate model gates, core learning features, comparison variants, and weather controls."""
+    mid = model["id"]
+    for key in ("base_gates", "optional_gates"):
+        _strings(model[key], mid + "." + key)
+    if model["kind"] in {"learned", "conditional"} and "feature" not in roles.values():
+        raise ValueError(f"Missing base learning features: {mid}")
+    base, optional = set(model["base_gates"]), set(model["optional_gates"])
+    context: set[str] = set()
+    conditional: set[str] = set()
+    variant_ids: set[str] = set()
+    for variant in model["variants"]:
+        _keys(variant, {"id", "label", "context_fields", "gate_fields"}, {"mode"}, mid)
+        _identifier(variant["id"], "variant")
+        _text(variant["label"], mid + ".variant.label")
+        if variant["id"] in variant_ids:
+            raise ValueError(f"Duplicate model variant: {mid}")
+        variant_ids.add(variant["id"])
+        _strings(variant["context_fields"], mid + ".context_fields")
+        _strings(variant["gate_fields"], mid + ".gate_fields")
+        mode = variant.get("mode", "operational")
+        if mode not in {"operational", "scenario"} or (
+            mode == "scenario" and model["kind"] != "conditional"
+        ):
+            raise ValueError(f"Invalid scenario variant: {mid}")
+        weather = any(
+            "Weather" in sources[fields[fid]["source"]]["schema_definitions"]
+            for fid in variant["context_fields"]
+            if fid in fields
         )
-        for key in (
+        if (
+            weather
+            and mode == "operational"
+            and not {"weather_issued", "area"} <= (base | set(variant["gate_fields"]))
+        ):
+            raise ValueError(f"Missing operational weather availability/area controls: {mid}")
+        context |= set(variant["context_fields"])
+        conditional |= set(variant["gate_fields"])
+    if context != {fid for fid, role in roles.items() if role == "context"}:
+        raise ValueError(f"Context variant mapping mismatch: {mid}")
+    if (base | optional | conditional) != {fid for fid, role in roles.items() if role == "gate"}:
+        raise ValueError(f"Gate variant mapping mismatch: {mid}")
+    if base & optional or base & conditional or optional & conditional:
+        raise ValueError(f"Ambiguous gate condition: {mid}")
+    if not variant_ids or not any(
+        not v["context_fields"] and not v["gate_fields"] for v in model["variants"]
+    ):
+        raise ValueError(f"Missing base comparison variant: {mid}")
+
+
+def _validate_model(model: dict, fields: dict, sources: dict) -> None:
+    """Validate one model specification: metadata, input roles, variants, and experiment."""
+    mid = model["id"]
+    _identifier(mid, "model")
+    _keys(
+        model,
+        {
+            "id",
             "label",
             "question",
+            "kind",
             "stage",
             "algorithm",
             "baseline",
             "target",
+            "inputs",
+            "outputs",
             "metrics",
             "split",
             "requires",
             "open",
-        ):
-            _text(model[key], mid + "." + key)
-        if not isinstance(model["inputs"], list) or not model["inputs"]:
-            raise ValueError(f"Missing model inputs: {mid}")
-        if not isinstance(model["variants"], list) or not model["variants"]:
-            raise ValueError(f"Missing model variants: {mid}")
-        if model["kind"] not in {"learned", "rules", "analytical", "conditional"}:
-            raise ValueError(f"Unknown model kind: {mid}")
-        if model["output_family"] not in OUTPUT_DEFINITIONS:
-            raise ValueError(f"Unknown output family: {mid}")
-        _strings(model["outputs"], mid + ".outputs", True)
-        roles = {}
-        for pair in model["inputs"]:
-            if not isinstance(pair, list) or len(pair) != 2:
-                raise ValueError(f"Invalid input pair: {mid}")
-            fid, role = pair
-            if (
-                not isinstance(fid, str)
-                or not isinstance(role, str)
-                or (fid not in fields or role not in ROLES or fid in roles)
-            ):
-                raise ValueError(f"Invalid or duplicate input: {mid}/{fid}/{role}")
-            roles[fid] = role
-            if role not in (
-                _semantic_roles(fields[fid]) & set(fields[fid].get("allowed_roles", ROLES))
-            ):
-                raise ValueError(f"Forbidden field role: {mid}/{fid}/{role}")
-            if role in {"feature", "context"}:
-                for parent in ancestors(fields, fid):
-                    ref = fields[parent].get("schema_ref", "")
-                    if _semantic_roles(fields[parent]) == {"review"} or ref in {
-                        "#/$defs/SurveyResponse/properties/participation_consent",
-                        "#/$defs/SurveyResponse/properties/installation_consent",
-                    }:
-                        raise ValueError(f"Review/admin information leaks through: {mid}/{fid}")
-        for key in ("base_gates", "optional_gates"):
-            _strings(model[key], mid + "." + key)
-        if model["kind"] in {"learned", "conditional"} and "feature" not in roles.values():
-            raise ValueError(f"Missing base learning features: {mid}")
-        base, optional = set(model["base_gates"]), set(model["optional_gates"])
-        context, conditional = set(), set()
-        variant_ids = set()
-        for variant in model["variants"]:
-            _keys(variant, {"id", "label", "context_fields", "gate_fields"}, {"mode"}, mid)
-            _identifier(variant["id"], "variant")
-            _text(variant["label"], mid + ".variant.label")
-            if variant["id"] in variant_ids:
-                raise ValueError(f"Duplicate model variant: {mid}")
-            variant_ids.add(variant["id"])
-            _strings(variant["context_fields"], mid + ".context_fields")
-            _strings(variant["gate_fields"], mid + ".gate_fields")
-            mode = variant.get("mode", "operational")
-            if mode not in {"operational", "scenario"} or (
-                mode == "scenario" and model["kind"] != "conditional"
-            ):
-                raise ValueError(f"Invalid scenario variant: {mid}")
-            weather = any(
-                "Weather" in sources[fields[fid]["source"]]["schema_definitions"]
-                for fid in variant["context_fields"]
-                if fid in fields
-            )
-            if (
-                weather
-                and mode == "operational"
-                and not {"weather_issued", "area"} <= (base | set(variant["gate_fields"]))
-            ):
-                raise ValueError(f"Missing operational weather availability/area controls: {mid}")
-            context |= set(variant["context_fields"])
-            conditional |= set(variant["gate_fields"])
-        if context != {fid for fid, role in roles.items() if role == "context"}:
-            raise ValueError(f"Context variant mapping mismatch: {mid}")
-        if (base | optional | conditional) != {f for f, r in roles.items() if r == "gate"}:
-            raise ValueError(f"Gate variant mapping mismatch: {mid}")
-        if base & optional or base & conditional or optional & conditional:
-            raise ValueError(f"Ambiguous gate condition: {mid}")
-        if not variant_ids or not any(
-            not v["context_fields"] and not v["gate_fields"] for v in model["variants"]
-        ):
-            raise ValueError(f"Missing base comparison variant: {mid}")
-        validate_experiment(model)
-    model_levels(plan)
+            "output_family",
+            "base_gates",
+            "optional_gates",
+            "variants",
+        },
+        {"documentation", "experiment_design"},
+        mid,
+    )
+    for key in (
+        "label",
+        "question",
+        "stage",
+        "algorithm",
+        "baseline",
+        "target",
+        "metrics",
+        "split",
+        "requires",
+        "open",
+    ):
+        _text(model[key], mid + "." + key)
+    if not isinstance(model["inputs"], list) or not model["inputs"]:
+        raise ValueError(f"Missing model inputs: {mid}")
+    if not isinstance(model["variants"], list) or not model["variants"]:
+        raise ValueError(f"Missing model variants: {mid}")
+    if model["kind"] not in {"learned", "rules", "analytical", "conditional"}:
+        raise ValueError(f"Unknown model kind: {mid}")
+    if model["output_family"] not in OUTPUT_DEFINITIONS:
+        raise ValueError(f"Unknown output family: {mid}")
+    _strings(model["outputs"], mid + ".outputs", True)
+    roles = _validate_model_inputs(model, fields)
+    _validate_model_variants(model, roles, fields, sources)
+    validate_experiment(model)
+
+
+def _validate_producer_outputs(plan: dict) -> None:
+    """Ensure model-produced fields reference the schema matching their producer's output family."""
     models = {m["id"]: m for m in plan["models"]}
-    for fid, field in fields.items():
+    for fid, field in plan["fields"].items():
         if "producer_model" in field:
             expected = OUTPUT_DEFINITIONS[models[field["producer_model"]]["output_family"]]
             if field.get("schema_ref") != f"#/$defs/{expected}":
                 raise ValueError(f"Producer output schema mismatch: {fid}")
+
+
+def validate(plan: dict, contract: dict) -> None:
+    """Validate the full research model flow plan against the shared schema contract."""
+    _validate_plan_header(plan)
+    sources, fields = plan["sources"], plan["fields"]
+    _validate_sources(sources, contract)
+    model_ids = _validate_model_ids(plan)
+    _validate_fields(fields, sources, model_ids, contract)
+    for model in plan["models"]:
+        _validate_model(model, fields, sources)
+    model_levels(plan)
+    _validate_producer_outputs(plan)

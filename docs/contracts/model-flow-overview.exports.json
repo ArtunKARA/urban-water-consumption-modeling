@@ -1,13 +1,13 @@
 {
-  "svg_sha256": "a80e6da76729297bb5a042cb281a5ad5795517b3ba855dc317dbee3756eed45d",
+  "svg_sha256": "1e2793763921bd5265ef202e475091073411f6bf0c15b915f3442cecc0ecf2fe",
   "artifacts": {
     "png": {
-      "sha256": "d80b2249bcad2f5259ca7342e01a05fddebdf49c39e98f494fbf156eee1abfd2",
-      "size_bytes": 1131485
+      "sha256": "81512099fb65e46304ffe996cfdbf37948948fb1b44653bdc22f02ec8ce05267",
+      "size_bytes": 1131374
     },
     "pdf": {
-      "sha256": "ef64ad284684e60d500b1b5eae8369b1520ba94b8aae83e84200daa36b91a7c6",
-      "size_bytes": 626639
+      "sha256": "0e66e452cb673e5d7a8a802848d9ccb1e7e48a9f2da06a56ef7462b44e2d1c51",
+      "size_bytes": 626643
     }
   },
   "fields": 51,

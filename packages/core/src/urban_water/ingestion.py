@@ -101,50 +101,86 @@ def accept(settings: Settings, path: Path, *, source: SourceSpec | None = None) 
         return {"source_id": str(source_id), "duplicate": False}
 
 
-def claim(settings: Settings) -> dict | None:
-    with connect(settings) as conn:
-        # Exhausted crashed jobs must not remain 'running' forever.
+def _expire_exhausted(conn, source_id: str | None = None) -> None:
+    """Mark crashed jobs whose lease expired after exhausting all attempts as failed."""
+    if source_id is None:
         exhausted = list(
             conn.execute("""SELECT id,source_id FROM job
             WHERE state='running' AND lease_until < clock_timestamp()
             AND attempts >= max_attempts FOR UPDATE SKIP LOCKED""")
         )
-        for expired in exhausted:
+    else:
+        exhausted = list(
             conn.execute(
-                "UPDATE job SET state='failed',error_code='lease_exhausted',"
-                "token=NULL,lease_until=NULL WHERE id=%s",
-                (expired["id"],),
+                """SELECT id,source_id FROM job
+                WHERE source_id=%s AND state='running' AND lease_until < clock_timestamp()
+                AND attempts >= max_attempts FOR UPDATE SKIP LOCKED""",
+                (source_id,),
             )
-            conn.execute(
-                "UPDATE source SET state='failed' WHERE id=%s AND state<>'published'",
-                (expired["source_id"],),
-            )
+        )
+    for expired in exhausted:
+        conn.execute(
+            "UPDATE job SET state='failed',error_code='lease_exhausted',"
+            "token=NULL,lease_until=NULL WHERE id=%s",
+            (expired["id"],),
+        )
+        conn.execute(
+            "UPDATE source SET state='failed' WHERE id=%s AND state<>'published'",
+            (expired["source_id"],),
+        )
+
+
+def _pin_and_claim(conn, settings: Settings, row: dict) -> dict:
+    """Pin active stream configurations and assign a fresh fenced lease token."""
+    token = uuid4()
+    if not row["configurations_pinned"]:
+        conn.execute(
+            """INSERT INTO job_configuration(job_id,configuration_id)
+            SELECT %s,id FROM stream_configuration WHERE retired_at IS NULL""",
+            (row["id"],),
+        )
+    conn.execute(
+        """UPDATE job SET state='running', attempts=attempts+1, token=%s,
+        lease_until=clock_timestamp() + %s * interval '1 second', error_code=NULL,
+        configurations_pinned=true
+        WHERE id=%s""",
+        (token, settings.lease_seconds, row["id"]),
+    )
+    conn.execute(
+        "UPDATE source SET state='processing' WHERE id=%s AND state<>'published'",
+        (row["source_id"],),
+    )
+    row.update(token=token, attempts=row["attempts"] + 1, state="running")
+    return row
+
+
+def claim(settings: Settings) -> dict | None:
+    with connect(settings) as conn:
+        # Exhausted crashed jobs must not remain 'running' forever.
+        _expire_exhausted(conn)
         row = conn.execute("""SELECT * FROM job WHERE attempts < max_attempts AND
             ((state='queued' AND available_at <= clock_timestamp()) OR
              (state='running' AND lease_until < clock_timestamp()))
             ORDER BY available_at, id FOR UPDATE SKIP LOCKED LIMIT 1""").fetchone()
         if row is None:
             return None
-        token = uuid4()
-        if not row["configurations_pinned"]:
-            conn.execute(
-                """INSERT INTO job_configuration(job_id,configuration_id)
-                SELECT %s,id FROM stream_configuration WHERE retired_at IS NULL""",
-                (row["id"],),
-            )
-        conn.execute(
-            """UPDATE job SET state='running', attempts=attempts+1, token=%s,
-            lease_until=clock_timestamp() + %s * interval '1 second', error_code=NULL,
-            configurations_pinned=true
-            WHERE id=%s""",
-            (token, settings.lease_seconds, row["id"]),
-        )
-        conn.execute(
-            "UPDATE source SET state='processing' WHERE id=%s AND state<>'published'",
-            (row["source_id"],),
-        )
-        row.update(token=token, attempts=row["attempts"] + 1, state="running")
-        return row
+        return _pin_and_claim(conn, settings, row)
+
+
+def claim_source(settings: Settings, source_id: str) -> dict | None:
+    """Claim only the job associated with `source_id`, using fenced lease semantics."""
+    with connect(settings) as conn:
+        _expire_exhausted(conn, source_id=source_id)
+        row = conn.execute(
+            """SELECT * FROM job WHERE source_id=%s AND attempts < max_attempts AND
+            ((state='queued' AND available_at <= clock_timestamp()) OR
+             (state='running' AND lease_until < clock_timestamp()))
+            FOR UPDATE SKIP LOCKED LIMIT 1""",
+            (source_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return _pin_and_claim(conn, settings, row)
 
 
 def _fingerprint(record: Measurement) -> str:
@@ -434,13 +470,8 @@ def _process(settings: Settings, job: dict) -> dict:
     }
 
 
-def work_once(settings: Settings) -> dict:
-    try:
-        job = claim(settings)
-    except (psycopg.OperationalError, psycopg.InterfaceError):
-        return {"state": "connection_unavailable"}
-    if job is None:
-        return {"state": "idle"}
+def _execute_claimed_job(settings: Settings, job: dict) -> dict:
+    """Execute a claimed job with fenced lease and failure handling."""
     try:
         return process(settings, job)
     except LostLease:
@@ -461,6 +492,52 @@ def work_once(settings: Settings) -> dict:
         except (psycopg.OperationalError, psycopg.InterfaceError):
             return {"job_id": str(job["id"]), "state": "connection_unavailable"}
         return {"job_id": str(job["id"]), "state": "failed_attempt", "error_code": code}
+
+
+def work_once(settings: Settings) -> dict:
+    try:
+        job = claim(settings)
+    except (psycopg.OperationalError, psycopg.InterfaceError):
+        return {"state": "connection_unavailable"}
+    if job is None:
+        return {"state": "idle"}
+    return _execute_claimed_job(settings, job)
+
+
+def work_source(settings: Settings, source_id: str) -> dict:
+    """Claim and execute only the job associated with `source_id`."""
+    try:
+        job = claim_source(settings, source_id)
+    except (psycopg.OperationalError, psycopg.InterfaceError):
+        return {"state": "connection_unavailable"}
+    if job is None:
+        try:
+            with connect(settings) as conn:
+                source = conn.execute(
+                    "SELECT state FROM source WHERE id=%s", (source_id,)
+                ).fetchone()
+                existing = conn.execute(
+                    "SELECT id,state,error_code,attempts,max_attempts FROM job WHERE source_id=%s",
+                    (source_id,),
+                ).fetchone()
+        except (psycopg.OperationalError, psycopg.InterfaceError):
+            return {"state": "connection_unavailable"}
+        if source is None or existing is None:
+            return {"state": "not_found", "source_id": str(source_id)}
+        if source["state"] == "published" and existing["state"] == "succeeded":
+            return {"state": "already_published"}
+        if (
+            existing["state"] == "failed"
+            or source["state"] == "failed"
+            or existing["attempts"] >= existing["max_attempts"]
+        ):
+            return {
+                "state": "failed",
+                "job_id": str(existing["id"]),
+                "error_code": existing["error_code"],
+            }
+        return {"state": "busy"}
+    return _execute_claimed_job(settings, job)
 
 
 def retry(settings: Settings, source_id: str) -> None:

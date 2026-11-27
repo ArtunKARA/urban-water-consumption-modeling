@@ -123,6 +123,8 @@ class MappedCsv:
                 raw = dict(zip(header, cells, strict=True))
                 mapped = {key: raw[column] for key, column in self.options["fields"].items()}
                 mapped.update(self.options["constants"])
+                if "interval_start" in mapped and mapped["interval_start"] == "":
+                    mapped["interval_start"] = None
                 if "revision" in mapped and isinstance(mapped["revision"], str):
                     if not mapped["revision"].isascii() or not mapped["revision"].isdigit():
                         raise ValueError("revision must be an integer")

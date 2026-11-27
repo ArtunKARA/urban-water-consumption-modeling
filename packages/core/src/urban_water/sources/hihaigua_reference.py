@@ -249,7 +249,24 @@ def export_canonical_config(directory, component, policy, streams, receipt, poli
     with path.open("w", encoding="utf-8", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
-        for batch in pq.ParquetFile(directory / component / "counters.parquet").iter_batches():
+        # Project before Python conversion: exact Decimal256 source columns are
+        # retained in Parquet but are not needed to export the canonical CSV.
+        export_columns = [
+            "stream_code",
+            "event_id",
+            "source_member",
+            "source_row",
+            "entity_id",
+            "ts_dt_source",
+            "occurred_at",
+            "contract_value",
+            "value_source",
+            "delta_status",
+            "quality_flags",
+        ]
+        for batch in pq.ParquetFile(directory / component / "counters.parquet").iter_batches(
+            columns=export_columns
+        ):
             for row in batch.to_pylist():
                 if (
                     "text_epoch_clock_mismatch" in row["quality_flags"]
@@ -476,7 +493,15 @@ def prepare_reference(directory: Path, *, library: Path = LIBRARY, policy_path: 
             "raw_counter": "exact source decimal, up to 40 fractional digits; source text retained",
             "contract_value": "9 fractional digits, Decimal ROUND_HALF_EVEN",
             "maximum_absolute_adjustment_source_units": "0.0000000005",
-            "litre_conversion": "blocked until component unit evidence is verified",
+            "litre_conversion": {
+                c: "verified m3; downstream volume conversion uses 1000 L/m3"
+                if policy["components"][c]["unit_review"]["status"] == "verified"
+                and policy["components"][c]["unit_review"]["unit"] == "m3"
+                else "verified L; no scale conversion required"
+                if policy["components"][c]["unit_review"]["status"] == "verified"
+                else "blocked until component unit evidence is verified"
+                for c in sorted(COMPONENTS)
+            },
         },
         "scope": "field-only counter components; no lab or other utility telemetry",
     }

@@ -1,15 +1,15 @@
 {
   "schema": "urban-water.counter-day-result.v1",
   "review_date": "2026-11-05",
-  "prepared_at_utc": "2026-11-05T06:38:37.050157+00:00",
+  "prepared_at_utc": "2026-11-05T11:52:11.815425+00:00",
   "experiment_id": "hihaigua-counter-days-v1",
   "timezone": "UTC",
   "policy_sha256": "c7f6b0ece74b87ab506f911ec09c3b1c5a0842fee29d0ace752db5be4833d9d4",
-  "source_manifest_sha256": "5c67edd6d85123028835f5b88dad43cd3dd170c542a52a28cdb72ff2bf0de895",
+  "source_manifest_sha256": "9e099b9ea4d3d47c0855719f6af8bb9047e69f896bf728fcfe805062e909fef7",
   "source_archive_sha256": "5d80ae27cedec13d24689b043cfc414826f27aaeb06feb42979d4788a39135ad",
-  "source_prepared_directory": "var\\research\\hihaigua\\v2\\prepared\\b8ef0a75fbbd-53df8fe782f8",
+  "source_prepared_directory": "var\\research\\hihaigua\\v2\\prepared\\6bb909deb2f7-e801092930ce",
   "algorithm_sha256": "88f27194e620e3c69d571b5b4731c2dbcef6d7d83cfbd8cdec2ff5392cd94dac",
-  "runner_sha256": "3a202ab16d095a533411376757794a7b9225cc0574c1acc83cf4a460417154ce",
+  "runner_sha256": "9204fef0614e371657501823e6e349b038d1db235e5adb0b804ee2f88820b154",
   "components": {
     "hotWater": {
       "days": 3650,
@@ -28,7 +28,7 @@
       "days_with_internal_or_boundary_sampling_gaps": 1454,
       "exact_counter_days_with_sampling_gaps": 1164,
       "maximum_bounds_width_source_units": "0.0090000000000000000000000000000000000000",
-      "source_unit": null,
+      "source_unit": "m3",
       "label_delay_on_sample_clock_seconds": {
         "n": 3350,
         "minimum": 0.198,
@@ -100,7 +100,7 @@
       "days_with_internal_or_boundary_sampling_gaps": 1440,
       "exact_counter_days_with_sampling_gaps": 1110,
       "maximum_bounds_width_source_units": "0.0160000000000000000000000000000000000000",
-      "source_unit": null,
+      "source_unit": "m3",
       "label_delay_on_sample_clock_seconds": {
         "n": 3352,
         "minimum": 0.059,
@@ -166,12 +166,12 @@
   "artifacts": [
     {
       "path": "hotWater-daily.parquet",
-      "sha256": "07d1ebec6e5f38d9c3145348012b6b8ce35bb33a8b569d5d6efe8f9370d9cb6b",
+      "sha256": "39e14f44f99d3010564dd94e55100de82d67e2e6ac20a8c109cdf3d127609b05",
       "rows": 3650
     },
     {
       "path": "water-daily.parquet",
-      "sha256": "21b9eb072dfbff23552064445351719a79ae3eed83407e1bb049e9141d066332",
+      "sha256": "7e0eb31bd59f9b229a181f1802cbc76677dd87b1a519b66bf91d5083f45f4b4e",
       "rows": 3650
     },
     {
@@ -180,20 +180,20 @@
     },
     {
       "path": "source-manifest.json",
-      "sha256": "5c67edd6d85123028835f5b88dad43cd3dd170c542a52a28cdb72ff2bf0de895"
+      "sha256": "9e099b9ea4d3d47c0855719f6af8bb9047e69f896bf728fcfe805062e909fef7"
     },
     {
       "path": "target-status-by-household.png",
-      "sha256": "d981308d9ead7d21e4b85429145f0d6b660859a84454916ec10ecd87126f92d0"
+      "sha256": "2a13a2d5e8bec1f622995d44649337b055c775e8e9d761d712602256af7b0725"
     },
     {
       "path": "target-status-by-household.svg",
-      "sha256": "3f9c89858d893173bb29eb019394e6076ec71fbd0b7baa1536ecfbf78af6644a"
+      "sha256": "ad8391bf05803cbe5e95efbafd9c4b8489316cf33cd0f9ab3761df17b87a490b"
     }
   ],
   "availability_basis": "Required sample clock; archive receipt separate. Historic online availability not established.",
   "exactness_basis": "Conditional recorded-counter identity; physical accuracy is unverified",
   "model_training_allowed": false,
   "litre_conversion_performed": false,
-  "prepared_directory": "var\\research\\hihaigua\\v2\\counter-days\\a14cdbba40b444c795c378cd486098e6"
+  "prepared_directory": "var\\research\\hihaigua\\v2\\counter-days\\a2ba8bcf614e45aabf38bffdafb0c51c"
 }

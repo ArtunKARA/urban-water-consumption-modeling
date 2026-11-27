@@ -1,0 +1,21 @@
+{
+  "schema": "urban-water.counter-audit-validation.v1",
+  "review_date": "2026-11-05",
+  "audit_directory": "var\\audits\\counter-forecast\\fbd57bd7ef4c4561b71b6335c5708516",
+  "audit_manifest_sha256": "d08651092868bb8f08215cf2bbc5bc290daf46d88ff46027697d52b3d960deb5",
+  "source_run_manifest_unchanged": true,
+  "full_suite": {
+    "passed": 381,
+    "skipped": 0
+  },
+  "lint": "passed",
+  "format": "passed",
+  "notebook": {
+    "path": "notebooks\\08_hihaigua_forecast_audit.ipynb",
+    "sha256": "49afbc3f91a767339b8a60cf8e329247817f6528ebc476d6432f38f388f01dd6",
+    "code_cells": 4,
+    "errors": 0
+  },
+  "figure_visually_checked": true,
+  "operational_readiness": false
+}

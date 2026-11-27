@@ -1,0 +1,46 @@
+{
+  "schema": "urban-water.publication-evidence.v1",
+  "review_date": "2026-11-05",
+  "source_id": "hihaigua-v2",
+  "article_doi": "10.1038/s41597-026-08485-5",
+  "version": "Accepted manuscript / Article in Press; not final Version of Record",
+  "url": "https://www.nature.com/articles/s41597-026-08485-5_reference.pdf",
+  "local_path": "var/research/hihaigua/v2/evidence/accepted-manuscript.pdf",
+  "sha256": "824c96322d83653760e2c7c8a8236d15647b2c5d30e2a77ce2a89cac805946b9",
+  "bytes": 3326210,
+  "pages": 10,
+  "acquisition": "Public publisher Download PDF link, browser download; no authentication",
+  "license": "CC-BY-4.0",
+  "attribution": "Graupera-Serra et al. A Multi Utility Dataset of Water and Energy Consumption from Spanish Residential Households. Scientific Data (2026). DOI:10.1038/s41597-026-08485-5",
+  "dataset_link": {
+    "article_reference": "10.5281/zenodo.18456404",
+    "used_version": "10.5281/zenodo.21704780",
+    "note": "Article cites the dataset concept DOI; the local source policy pins the v2 archive separately."
+  },
+  "findings": [
+    {
+      "location": "PDF page 4, Table 2; visually checked rendered page",
+      "decision": "water and hotWater volume fields use m3; step is 0.001 m3 = 1 L. HVAC volume is a separate variable and is excluded.",
+      "scope": "Explicit ts.csv variable table, not a unit inferred from a manufacturer default. Resolution is not accuracy."
+    },
+    {
+      "location": "PDF pages 2-3, Methods",
+      "decision": "Separate domestic cold/hot intake pipes and an independent thermal circuit are documented. Household composition, resident counts and physical installation dates are not invented.",
+      "scope": "No automatic sum of asynchronous cold/hot samples or point-target imputation."
+    },
+    {
+      "location": "PDF pages 3, 5 and 7",
+      "decision": "The authors report no meter replacement, sequential polling, suppressed precise locations, and GMT+1 timestamps. The local epoch/text consistency audit is preserved; GMT+1 conflicts with the present UTC representation interpretation.",
+      "scope": "Retain epoch as an explicit reference clock. No Europe/Madrid civil-time, DST or historic real-time arrival claim; forecast_timezone remains null."
+    },
+    {
+      "location": "PDF page 7, Usage Notes",
+      "decision": "Cumulative readings span missing samples. Equal registers mean no recorded counter increment, not necessarily zero physical flow below the 1 L reporting step.",
+      "scope": "Daily exact-counter labels remain conditional on recorded values and continuity; no metrological exactness or complete intraday curve."
+    }
+  ],
+  "unit_review_resolved": true,
+  "clock_review_resolved": false,
+  "online_availability_verified": false,
+  "model_training_approved_by_this_evidence": false
+}

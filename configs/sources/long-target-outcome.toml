@@ -1,0 +1,21 @@
+# Realized target-day delivery for long-delivery (2026-02-13 23:00-24:00 + 2026-02-14 00:00-24:00).
+[sources.meter_readings]
+namespace = "long-delivery"
+family = "meter_measurements"
+data_kind = "synthetic"
+reader = "local_file_v1"
+normalizer = "mapped_csv_v1"
+path = "../../var/deliveries/packages/long/measurements_target_outcome.csv"
+receipt_basis = "source_receipt"
+value_semantics = "as_delivered"
+
+[sources.meter_readings.fields]
+event_id = "reading_id"
+stream_code = "stream_code"
+revision = "revision"
+kind = "kind"
+interval_start = "period_start"
+occurred_at = "period_end"
+received_at = "arrived_at"
+value = "value"
+unit = "unit"

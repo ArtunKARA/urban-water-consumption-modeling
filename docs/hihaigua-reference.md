@@ -1,9 +1,11 @@
 # hihAigua v2: kaynak adaptörü ve yayın sınırları
 
-4 Kasım 2026. [Zenodo 21704780](https://zenodo.org/records/21704780) paketinin
-yerel dosyalarıyla çalıştırıldı. **Kaynağa özel hazırlama ve mevcut veri katmanına
-yayın yolu kodlandı. Gerçek paketin kanonik yayını hacim birimi doğrulanana kadar
-kapalıdır.** Bu durum kullanıcı onayı isteyen bir adım değil; eksik kaynak kanıtıdır.
+5 Kasım 2026 güncellemesi. [Zenodo 21704780](https://zenodo.org/records/21704780)
+paketinin yerel dosyalarıyla çalıştırıldı. **Yayınevinin kabul edilmiş makalesi
+indirildi; Tablo 2 ile iki su akışının birimi m³ olarak doğrulandı.** Mevcut
+`mapped_csv_v1` arabirimi için bileşen başına kaynak noktaları artık üretilebilir.
+Bu sayfa DB'ye gerçek aktarım veya model eğitimi yapıldığı anlamına gelmez.
+[Yeni kanıt ve litreli günlük hazırlık](hihaigua-unit-review.md) güncel durumu açıklar.
 
 ## Gerçek dosyada yapılan işlem
 
@@ -24,8 +26,9 @@ koruyor. Laboratuvar, ortam sensörü, elektrik ve ısıtma/soğutma sayaçları
 Registry'nin geçerlilik aralığı bu referanstaki gözlem penceresidir; gerçek
 donanımın kurulum/söküm tarihi olduğu iddia edilmez.
 
-Soğuk/sıcak suyun tesisattaki ilişkisi doğrulanmadığı için bunları toplayan bir
-"toplam hane tüketimi" üretilmedi. Kaynak değişse de bu ölçüm kapsamı açık kalmalı.
+Makalenin yöntem bölümü ayrı sıcak/soğuk girişlerini ve bağımsız HVAC devresini
+açıklıyor. Akışlar ayrı tutuluyor. Asenkron sınırların ortak gün hedefi olarak
+birleştirilmesi bu adaptörün kapsamı değil; "toplam hane tüketimi" üretilmedi.
 
 ## Giriş, çıkış ve kodun yerleşimi
 
@@ -79,8 +82,9 @@ ondalık gösterimler var. Bunlar eksik veya bozuk ölçüm sayılmadı:
 - `contract_adjustment_source`: uygulanan fark. Teorik üst sınır 0,0000000005
   kaynak birimi; gerçek dosyada en büyük fark **0,00000000000002** kaynak birimi.
 
-Birim henüz doğrulanmadığından bu farklar litre diye raporlanmadı. Sözleşmeye
-uyarlanmış değer ancak kaynak birimi kanıtlandığında yayın dosyasına geçer.
+Kaynak birimi m³ olarak doğrulandı. Bu ayarlamanın gerçek en büyük büyüklüğü
+2×10⁻¹¹ litredir; sayaç adımı veya ölçüm doğruluğu ile karıştırılmaz. Sözleşmeye
+uyarlanmış değer m³ birimiyle yayın dosyasına geçer.
 Özgün değer, kaynak üyesi/satırı ve kalite alanları o CSV'de de korunur.
 
 ## Eksik, endeks düşüşü ve kapsama
@@ -105,21 +109,16 @@ hacmin eksiksiz olduğu kanıtı değildir.** F01/F02 etiketi için sınır payl
 kapsama ve hedef tanımı ayrıca belirlenmeli. Bu nedenle `model_ready=false`.
 
 5 Kasım ek çalışması: [kayıtlı endeksten günlük tek değer ve sınır çıkarımı](hihaigua-counter-days.md)
-gerçek veriyle çalıştırıldı. Bu ek yöntem boşlukları doldurmuyor; birim ve model
-eğitim kapılarını değiştirmiyor.
+gerçek veriyle çalıştırıldı. Bu ek yöntem boşlukları doldurmuyor; model eğitimini
+açmıyor. Birim doğrulaması ayrı [kanıt kaydında](hihaigua-unit-review.md).
 
 ## Birim kapısı ve çalıştırma
 
-Paketin cihaz kayıtları ve erişilebilen yayın metadata'sı sayısal `volume`
-alanının birimini açıkça belirtmiyor. İlgili
-[makalenin](https://doi.org/10.1038/s41597-026-08485-5) tam PDF'sine bu oturumda
-erişilemedi. Donanımın adı veya sayısal değerin makul görünmesi, bütün veri
-akışlarının ölçeğini doğrulamak için yeterli kabul edilmedi.
-
-Politikada iki bileşenin `unit_review.status=pending`, `unit=null` durumu korunur.
-Bu durumda yalnız kaynak Parquet'leri hazırlanır; `sources.toml` ve litreli
-kanonik dosya üretilmez. Yayın fonksiyonu DB'ye erişmeden reddeder. Hazırlama
-manifestindeki bir hazır bayrağını değiştirmek kaynak politikasını geçersiz kılamaz.
+İki bileşenin `unit_review.status=verified`, `unit=m3` durumu, yayınevinin
+kabul edilmiş makalesindeki açık değişken tablosuna dayanır. PDF hash'i, sayfa,
+tablo ve kısa alıntılar politikada kayıtlıdır. `sources.toml`, `registry.json` ve
+`counter-readings.csv` artık üretilir. Yeni bir kaynakta kanıt yoksa aynı kapı
+yayını engellemeye devam eder; testler bu durumu bağımsız olarak sınar.
 
 Repo kökünde:
 
@@ -129,7 +128,7 @@ Repo kökünde:
 ```
 
 İlk komut mevcut dosyaları doğrular/hazırlar. İkincisinin bu kaynak durumunda
-**çıkış kodu 2** vermesi beklenir: inceleme hazır, kanonik yayın kapalı.
+**çıkış kodu 0** vermesi beklenir: iki bileşenin kanonik kaynak noktaları hazır.
 Yeni kaynak/uyarlama sürümü ayrı koşum dizinine yazılır. Tamamlanmamış/bozulmuş
 dizinin üzerine sessizce yazılmaz; gerekirse yeni `--output` dizini kullanılır.
 
@@ -162,23 +161,25 @@ yalnız DB yedeği kaynak ZIP'inin de yedeklendiği anlamına gelmez.
 
 ## Doğrulananlar ve açık kalanlar
 
-**265 test geçti, atlanan test yok.** Kaynağa özel 20 test; boş/sıfır farkını,
+İlk adaptör teslimatında 265 test geçmişti; **güncel tam pakette 325 test geçti,
+atlanan test yok.** Kaynağa özel testler boş/sıfır farkını,
 gece yarısı devamını, endeks düşüşünü, zaman uyuşmazlığını, hassasiyet sınırını,
 kimlik çakışmasını, dosya bozulmasını, birim kapısını ve bileşen ayrımını sınar.
-Notebook'un üç kod hücresi de hatasız çalıştırıldı.
+04, 05 ve 06 notebook'larının toplam dokuz kod hücresi hatasız çalıştırıldı.
 
 Kontrollü **test fixture'ında tanımı verilmiş m³** kullanılarak gerçek PostgreSQL
 üzerinde registry → collect → worker → karantina → özet → freeze/verify zinciri
-geçti. Yeniden aktarım tüketimi artırmadı. Bu, public paketin biriminin
-doğrulandığı veya public verinin DB'ye aktarıldığı kanıtı değildir.
+geçti. Yeniden aktarım tüketimi artırmadı. Public paketin birimi ayrıca yayınevi
+kanıtıyla doğrulandı. Gerçek public verinin DB'ye aktarımı henüz yapılmadı;
+tam dosyaların ortak normalleştiriciden geçişi ayrıca doğrulandı.
 
 Kaynak sahibinden veya ayrıntılı teknik belgeden netleştirilecek sorular:
 
-1. Her iki `volume` alanı ve bütün yayımlanan sayaçlar için sayısal birim nedir?
-   Ham M-Bus değeriyle yayınlanan `value` arasında ölçek dönüşümü var mı?
-2. `water` sayacı sıcak suya giden kolu da ölçüyor mu, yalnız ayrı soğuk suyu mu?
-3. Yerel saha/etiket takvimi hangi IANA saat diliminde ve yaz saati nasıl uygulanıyor?
-4. Tarihsel cihaz okuma/iletim zamanı veya bağımsız arıza/kaçak doğrulaması var mı?
+1. Makalenin GMT+1 açıklaması, epoch/metin eşleşmesi ve yaz saati nasıl uzlaştırılacak?
+2. Laboratuvar etiketlerinin kesin saat dilimi nedir?
+3. Tarihsel cihaz okuma/iletim zamanı veya bağımsız arıza/kaçak doğrulaması var mı?
+4. Günlük hedeflerde sınırlı/çözümsüz günler nasıl değerlendirilecek ve seçim
+   yanlılığı nasıl raporlanacak?
 
 Bu sorular bir dosyada eksik alanı tahminle doldurmak için kullanılmıyor. Gerçek
 paketin yayın ve model hazırlığı bu kanıtlar ve ayrı hedef/kapsama kararıyla ilerler.

@@ -1,7 +1,7 @@
 {
   "schema": "urban-water.hihaigua-prepared.v1",
-  "policy_sha256": "b8ef0a75fbbdc214f26312240acc54dd4990616684143508c833bea609f8ab5a",
-  "code_sha256": "53df8fe782f8cafe880cde7928beb590dc9401ba83c48c865e5c7368b272e180",
+  "policy_sha256": "6bb909deb2f76883765fc1ef193c5172109a9661d559429f44e9a505daed445d",
+  "code_sha256": "e801092930ce82ad26032c4512b3f17edd6ca1d52518d354571dbb6cd5998ccf",
   "archive_sha256": "5d80ae27cedec13d24689b043cfc414826f27aaeb06feb42979d4788a39135ad",
   "archive_received_at": "2026-11-04T13:23:00.708184+00:00",
   "receipt_basis": "research_archive_import",
@@ -11,13 +11,43 @@
   "artifacts": [
     {
       "path": "hotWater\\counters.parquet",
-      "sha256": "ae07c74ffcb11a3bee08a1e3c74986b3265961f4864d9788f49693d5cb396eef",
-      "bytes": 21535043
+      "sha256": "cb6575d0d935e92db7f3530bcbcfe144cc876cfac918ab32ca9bdcb42fe7bae8",
+      "bytes": 21520891
     },
     {
       "path": "water\\counters.parquet",
-      "sha256": "6bc64404d59c40c1abef51b2838a8724e0baa113482d5441fac6429aefafa315",
-      "bytes": 22972105
+      "sha256": "1defb50b1fe05220a1be74f50c3ba97311dcfc4a9a0bb413c776741ed1787eec",
+      "bytes": 22973158
+    },
+    {
+      "path": "hotWater\\counter-readings.csv",
+      "sha256": "fe92c14bd156566448e6d5c6e5ab7ae294925cc16b5735c2c530dd69203f62c3",
+      "bytes": 210470648
+    },
+    {
+      "path": "hotWater\\registry.json",
+      "sha256": "3382c70589ce699df537c941874cae774e5b3d6c12cfa89f350e81f4e3274ebd",
+      "bytes": 2821
+    },
+    {
+      "path": "hotWater\\sources.toml",
+      "sha256": "e262260e85bd2d61adaa86f8c16a9f5a1709d0b9fd0b31171b8f312d9f49cb6e",
+      "bytes": 828
+    },
+    {
+      "path": "water\\counter-readings.csv",
+      "sha256": "03843b04ad30ddbe45d64d5d56ac243380852de70b011bc2e46bb365d002b157",
+      "bytes": 204031026
+    },
+    {
+      "path": "water\\registry.json",
+      "sha256": "e8d19189f4e95363ddded73b32318beadfea66860fdc3527d745c99351143e7d",
+      "bytes": 2761
+    },
+    {
+      "path": "water\\sources.toml",
+      "sha256": "065adca0abd0172a72291ad1ebb533ad91e5496736119165ef96a2f2cabf95ee",
+      "bytes": 822
     }
   ],
   "model_ready": false,
@@ -26,16 +56,19 @@
     "raw_counter": "exact source decimal, up to 40 fractional digits; source text retained",
     "contract_value": "9 fractional digits, Decimal ROUND_HALF_EVEN",
     "maximum_absolute_adjustment_source_units": "0.0000000005",
-    "litre_conversion": "blocked until component unit evidence is verified"
+    "litre_conversion": {
+      "hotWater": "verified m3; downstream volume conversion uses 1000 L/m3",
+      "water": "verified m3; downstream volume conversion uses 1000 L/m3"
+    }
   },
   "scope": "field-only counter components; no lab or other utility telemetry",
-  "prepared_directory": "var\\research\\hihaigua\\v2\\prepared\\b8ef0a75fbbd-53df8fe782f8",
-  "status": "native_prepared_canonical_publication_blocked_units_unverified",
+  "prepared_directory": "var\\research\\hihaigua\\v2\\prepared\\6bb909deb2f7-e801092930ce",
+  "status": "canonical_source_points_prepared_units_verified",
+  "review_date": "2026-11-05",
   "components": {
     "hotWater": {
       "rows": 723890,
       "quality_counts": {
-        "unit_unverified": 723890,
         "observation_gap": 11467,
         "canonical_precision_adjusted": 98970,
         "missing_counter": 1,
@@ -43,43 +76,49 @@
         "counter_decrease": 1
       },
       "unit_review": {
-        "status": "pending",
-        "unit": null,
-        "evidence_url": null,
-        "evidence_quote": null,
-        "note": "Hydraulic relationship to water is unresolved. Never sum the two into a household total automatically."
+        "status": "verified",
+        "unit": "m3",
+        "evidence_url": "https://www.nature.com/articles/s41597-026-08485-5_reference.pdf",
+        "evidence_quote": "hotWater volume (Accumulated volume of hot water) m3 0.001",
+        "evidence_sha256": "824c96322d83653760e2c7c8a8236d15647b2c5d30e2a77ce2a89cac805946b9",
+        "evidence_location": "Accepted manuscript, PDF page 4, Table 2; hardware explanation page 2",
+        "counter_step_m3": "0.001",
+        "note": "Page 3 describes separate domestic hot/cold intake pipes and an independent HVAC circuit. Components remain separate; combining asynchronous daily bounds requires a separate protocol."
       },
-      "canonical_ready": false
+      "canonical_ready": true
     },
     "water": {
       "rows": 723904,
       "quality_counts": {
-        "unit_unverified": 723904,
         "observation_gap": 11449
       },
       "unit_review": {
-        "status": "pending",
-        "unit": null,
-        "evidence_url": null,
-        "evidence_quote": null,
-        "note": "Public release names the hardware but does not explicitly identify the numeric volume unit. No litre conversion is inferred."
+        "status": "verified",
+        "unit": "m3",
+        "evidence_url": "https://www.nature.com/articles/s41597-026-08485-5_reference.pdf",
+        "evidence_quote": "water volume (Accumulated volume of cold water) m3 0.001",
+        "evidence_sha256": "824c96322d83653760e2c7c8a8236d15647b2c5d30e2a77ce2a89cac805946b9",
+        "evidence_location": "Accepted manuscript, PDF page 4, Table 2; hardware explanation page 2",
+        "counter_step_m3": "0.001",
+        "note": "Published ts.csv variable table explicitly identifies cubic metres. The 1 litre counter step is resolution, not a calibration accuracy claim."
       },
-      "canonical_ready": false
+      "canonical_ready": true
     }
   },
   "maximum_observed_contract_adjustment_source_units": {
     "hotWater": "2.00000000000000000000000000E-14",
-    "water": "0"
+    "water": "0E-40"
   },
   "prior_library_inventory_matches": true,
   "tests": {
-    "full_suite_passed": 265,
+    "full_suite_passed": 325,
     "skipped": 0,
     "real_public_archive_prepared": true,
     "real_public_archive_ingested": false,
+    "real_source_interface_proof": "research/reference_data/hihaigua-source-interface-proof.v1.json",
     "controlled_fixture_postgres_proof": true,
-    "notebook_code_cells_executed": 3,
+    "notebook_code_cells_executed": 9,
     "notebook_errors": 0,
-    "real_canonical_gate_exit_code": 2
+    "real_canonical_gate_exit_code": 0
   }
 }

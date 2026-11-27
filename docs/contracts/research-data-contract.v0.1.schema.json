@@ -83,7 +83,7 @@
     "Değişebilir profil ve yanıtlar kaynak/sürüm/gözlem tarihiyle korunur. known_at bilgiye erişilme anıdır; geçmiş tahminlere daha sonra öğrenilmiş bilgi sızdırılmaz. Ölçümlerde received_at sağlayıcı saatiyle karıştırılmaz: source.known_at araştırma sisteminin kaynağa erişim anıdır. Bu an bilinmiyorsa gerçek işletim backtest'inde erişilebilirlik varsayılmaz; aynı olay/revision birden fazla kaynakta varsa ilk kanıtlı araştırma erişimi kullanılır.",
     "Ortak veya kapsamı bilinmeyen sayaç toplamı tek hane tüketimi olarak yayımlanmaz; hanelere eşit dağıtılmaz.",
     "Pulse, endeks, dönem tüketimi ve aylık kurumsal tüketim aynı suyun alternatif temsilleri olabilir; birlikte toplanmaz.",
-    "Gelir sınıfları ve konut kategorileri kaynak sözlüğüyle saklanır. Eski düşük/orta/yüksek gelir sınıfından yeni asgari ücret bandı uydurulmaz. 8+ kişi tam 8 kişi değildir.",
+    "Gelir sınıfları ve konut kategorileri kaynak sözlüğüyle saklanır. Kurumsal gelir etiketlerinden anket gelir bandı türetilmez. 8+ kişi tam 8 kişi değildir.",
     "K05 Hayır ise K06 not_applicable olmalıdır. E01 yanıtlanmadığında bütün cihazlar yok sayılmaz. Hiçbiri ile cihazlar aynı yanıtta birlikte işaretlenemez.",
     "Güncel kısa ankette olmayan yaş/eğitim gibi bilgiler mevcut kurumsal kaynaktan gelirse ayrı member_profiles kayıtlarında tutulur; ankette sorulmuş gibi gösterilmez.",
     "Anketin D07/O01 bildirimi kesin zamanlı doğrulanmış kaçak etiketi değildir. Bildirim, uzman doğrulaması ve simülatör gerçeği ayrı tutulur.",
@@ -163,7 +163,16 @@
         "H01": { "$ref": "#/$defs/CountAnswer", "description": "Son dört haftada haftada ortalama en az dört gece kalan kişi sayısı; geçici misafir hariç." },
         "H03": { "allOf": [{ "$ref": "#/$defs/CountAnswer" }, { "properties": { "value": { "maximum": 30 } } }], "description": "Normal hafta içi 09:00-18:00 arasında evde bulunan kişi sayısı." },
         "H04": { "allOf": [{ "$ref": "#/$defs/TextAnswer" }, { "properties": { "value": { "enum": ["year_round", "seasonal", null] } } }], "description": "Dönemsel kullanımın ayları biliniyorsa note içinde kaynak ifadesi korunur." },
-        "G01": { "allOf": [{ "$ref": "#/$defs/TextAnswer" }, { "properties": { "value": { "enum": ["no_regular_income", "up_to_1_net_minimum_wage", "above_1_up_to_2", "above_2_up_to_3", "above_3", null] } } }], "description": "Güncel anketin gelir bandı; kesin TL tutarı değildir. Yanıtlamak istemiyor: status=declined, value=null." },
+        "G01": {
+          "allOf": [
+            { "$ref": "#/$defs/TextAnswer" },
+            { "properties": { "value": { "enum": [
+              "try_0_to_under_30000", "try_30000_to_under_60000", "try_60000_to_125000", "try_above_125000",
+              "no_regular_income", "up_to_1_net_minimum_wage", "above_1_up_to_2", "above_2_up_to_3", "above_3", null
+            ] } } }
+          ],
+          "description": "Aylık net hane geliri bandı. try_ kodları Kasım 2026 TL bantlarını gösterir. 30.000 TL düşük, 60.000 ve 125.000 TL orta banda dahildir. Asgari ücret bandı kodları önceki anket sürümüne aittir. Yanıtlamak istemiyor için status=declined ve value=null kullanılır."
+        },
         "K01": { "allOf": [{ "$ref": "#/$defs/TextAnswer" }, { "properties": { "value": { "enum": ["apartment", "detached", "semi_detached_or_terraced", "lodging", "other", null] } } }] },
         "K03": { "allOf": [{ "$ref": "#/$defs/TextAnswer" }, { "properties": { "value": { "enum": ["up_to_75_m2", "76_to_100_m2", "101_to_150_m2", "151_m2_or_more", null] } } }], "description": "Net iç alan bandı. Kaynaktaki bilmiyor veya yanıtlamak istemiyor için unknown_or_declined." },
         "K05": { "$ref": "#/$defs/BooleanAnswer", "description": "Haneye ait özel bahçe/sulanan açık alan; ortak site peyzajı hariç." },

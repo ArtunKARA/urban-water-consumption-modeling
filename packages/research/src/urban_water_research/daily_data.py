@@ -16,8 +16,8 @@ from zoneinfo import ZoneInfo
 
 import pyarrow.parquet as pq
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from urban_water.datasets import file_sha
-from urban_water.processing import _day_start
+from urban_water.calendar import civil_day_start
+from urban_water.files import file_sha
 
 HISTORY_FEATURES = (
     "last_complete_day_liters",
@@ -38,6 +38,12 @@ INTRADAY_FEATURES = (
     "intraday_available_hours",
     "intraday_elapsed_hours",
     "intraday_available_fraction",
+)
+EXCLUSION_PRIORITY = (
+    "target_grid_incomplete",
+    "history_grid_incomplete",
+    "history_not_available_before_issuance",
+    "intraday_grid_incomplete",
 )
 
 
@@ -188,7 +194,7 @@ def load_hourly(path: Path, config: ExperimentConfig) -> tuple[list[Hour], dict]
 
 
 def day_grid(day: date, zone: ZoneInfo) -> tuple[datetime, ...]:
-    start, end = _day_start(day, zone), _day_start(day + timedelta(days=1), zone)
+    start, end = civil_day_start(day, zone), civil_day_start(day + timedelta(days=1), zone)
     count = int((end - start).total_seconds() / 3600)
     return tuple(start + timedelta(hours=i) for i in range(count))
 
@@ -233,6 +239,133 @@ def split_of(day: date, split: SplitConfig) -> str | None:
     return "validation" if day < split.test_start else "test"
 
 
+def _candidate_exclusion_reason(
+    target: Day | None,
+    history: list[Day | None],
+    available_grid: list[datetime],
+    by_start: dict[datetime, Hour],
+    as_of: datetime,
+    delay: timedelta,
+) -> str | None:
+    """Return the highest-priority exclusion reason for a candidate, or None if eligible."""
+    # Checks evaluate lazily in EXCLUSION_PRIORITY order; history availability runs only
+    # after history_grid_incomplete has verified that every lookback Day is present.
+    checks = {
+        "target_grid_incomplete": lambda: target is None or not target.complete,
+        "history_grid_incomplete": lambda: any(d is None or not d.complete for d in history),
+        "history_not_available_before_issuance": lambda: any(
+            d is None or d.end + delay >= as_of for d in history
+        ),
+        "intraday_grid_incomplete": lambda: (
+            not available_grid or not set(available_grid) <= set(by_start)
+        ),
+    }
+    for reason in EXCLUSION_PRIORITY:
+        if checks[reason]():
+            return reason
+    return None
+
+
+def _compute_features(
+    target: Day,
+    history: list[Day],
+    available: list[Hour],
+    week7: Decimal,
+    week14: Decimal,
+    target_day: date,
+    issue_day: date,
+    as_of: datetime,
+    zone: ZoneInfo,
+) -> dict[str, float]:
+    """Compute history, calendar, and intraday features for an eligible candidate."""
+    values = [float(d.liters) for d in history]
+    recent = values[:7]
+    mean7 = sum(recent) / 7
+    elapsed = (as_of - civil_day_start(issue_day, zone)).total_seconds() / 3600
+    return {
+        "last_complete_day_liters": values[0],
+        "weekly_lag_7_liters": float(week7),
+        "weekly_lag_14_liters": float(week14),
+        "last7_mean_liters": mean7,
+        "last7_std_liters": math.sqrt(sum((v - mean7) ** 2 for v in recent) / 7),
+        "last28_mean_liters": sum(values) / 28,
+        "last28_zero_fraction": sum(v == 0 for v in values) / 28,
+        "target_day_of_week": float(target_day.weekday()),
+        "target_month": float(target_day.month),
+        "target_year_sin": math.sin(2 * math.pi * target_day.timetuple().tm_yday / 366),
+        "target_year_cos": math.cos(2 * math.pi * target_day.timetuple().tm_yday / 366),
+        "target_day_hours": (target.end - target.start).total_seconds() / 3600,
+        "intraday_observed_liters": float(sum((h.liters for h in available), Decimal(0))),
+        "intraday_available_hours": float(len(available)),
+        "intraday_elapsed_hours": elapsed,
+        "intraday_available_fraction": len(available) / elapsed,
+    }
+
+
+def _evaluate_candidate(
+    days: dict[tuple[str, date], Day],
+    household: str,
+    target_day: date,
+    issuance: int,
+    config: ExperimentConfig,
+    zone: ZoneInfo,
+    delay: timedelta,
+) -> tuple[Example | None, dict | None]:
+    """Evaluate one (household, target_day, issuance) candidate into an Example or exclusion."""
+    issue_day = target_day - timedelta(days=1)
+    as_of = (
+        datetime.combine(issue_day, datetime.min.time(), zone)
+        .replace(hour=issuance)
+        .astimezone(UTC)
+    )
+    target = days.get((household, target_day))
+    history = [
+        days.get((household, issue_day - timedelta(days=i)))
+        for i in range(1, config.lookback_days + 1)
+    ]
+    available_grid = [
+        s for s in day_grid(issue_day, zone) if s + timedelta(hours=1) + delay < as_of
+    ]
+    observed = days.get((household, issue_day))
+    by_start = {h.start.astimezone(UTC): h for h in observed.hours} if observed else {}
+    reason = _candidate_exclusion_reason(target, history, available_grid, by_start, as_of, delay)
+    if reason is not None:
+        return None, {
+            "household": household,
+            "target_day": target_day.isoformat(),
+            "issuance_hour": issuance,
+            "reason": reason,
+        }
+    assert target is not None
+    complete_history = [d for d in history if d is not None]
+    available = [by_start[s] for s in available_grid]
+    week7 = days[(household, target_day - timedelta(days=7))].liters
+    week14 = days[(household, target_day - timedelta(days=14))].liters
+    features = _compute_features(
+        target, complete_history, available, week7, week14, target_day, issue_day, as_of, zone
+    )
+    latest = max([d.end + delay for d in complete_history] + [h.end + delay for h in available])
+    if latest >= as_of or not all(math.isfinite(v) for v in features.values()):
+        raise ValueError("feature boundary or finite-value invariant failed")
+    return (
+        Example(
+            household,
+            target_day,
+            issuance,
+            as_of,
+            target.start,
+            target.end,
+            target.end + delay,
+            latest,
+            target.liters,
+            week7,
+            features,
+            split_of(target_day, config.split),
+        ),
+        None,
+    )
+
+
 def build_examples(
     hours: list[Hour], config: ExperimentConfig
 ) -> tuple[list[Example], list[dict], dict]:
@@ -247,89 +380,13 @@ def build_examples(
     while target_day < config.split.end_exclusive:
         for household in households:
             for issuance in config.issuance_hours:
-                issue_day = target_day - timedelta(days=1)
-                as_of = (
-                    datetime.combine(issue_day, datetime.min.time(), zone)
-                    .replace(hour=issuance)
-                    .astimezone(UTC)
+                example, exclusion = _evaluate_candidate(
+                    days, household, target_day, issuance, config, zone, delay
                 )
-                reason = None
-                target = days.get((household, target_day))
-                if target is None or not target.complete:
-                    reason = "target_grid_incomplete"
-                history = [
-                    days.get((household, issue_day - timedelta(days=i)))
-                    for i in range(1, config.lookback_days + 1)
-                ]
-                if reason is None and any(d is None or not d.complete for d in history):
-                    reason = "history_grid_incomplete"
-                if reason is None and any(d.end + delay >= as_of for d in history):
-                    reason = "history_not_available_before_issuance"
-                available_grid = [
-                    s for s in day_grid(issue_day, zone) if s + timedelta(hours=1) + delay < as_of
-                ]
-                observed = days.get((household, issue_day))
-                by_start = {h.start.astimezone(UTC): h for h in observed.hours} if observed else {}
-                if reason is None and (
-                    not available_grid or not set(available_grid) <= set(by_start)
-                ):
-                    reason = "intraday_grid_incomplete"
-                if reason:
-                    excluded.append(
-                        {
-                            "household": household,
-                            "target_day": target_day.isoformat(),
-                            "issuance_hour": issuance,
-                            "reason": reason,
-                        }
-                    )
-                    continue
-                values = [float(d.liters) for d in history]
-                recent = values[:7]
-                mean7 = sum(recent) / 7
-                available = [by_start[s] for s in available_grid]
-                elapsed = (as_of - _day_start(issue_day, zone)).total_seconds() / 3600
-                week7 = days[(household, target_day - timedelta(days=7))].liters
-                week14 = days[(household, target_day - timedelta(days=14))].liters
-                features = {
-                    "last_complete_day_liters": values[0],
-                    "weekly_lag_7_liters": float(week7),
-                    "weekly_lag_14_liters": float(week14),
-                    "last7_mean_liters": mean7,
-                    "last7_std_liters": math.sqrt(sum((v - mean7) ** 2 for v in recent) / 7),
-                    "last28_mean_liters": sum(values) / 28,
-                    "last28_zero_fraction": sum(v == 0 for v in values) / 28,
-                    "target_day_of_week": float(target_day.weekday()),
-                    "target_month": float(target_day.month),
-                    "target_year_sin": math.sin(2 * math.pi * target_day.timetuple().tm_yday / 366),
-                    "target_year_cos": math.cos(2 * math.pi * target_day.timetuple().tm_yday / 366),
-                    "target_day_hours": (target.end - target.start).total_seconds() / 3600,
-                    "intraday_observed_liters": float(
-                        sum((h.liters for h in available), Decimal(0))
-                    ),
-                    "intraday_available_hours": float(len(available)),
-                    "intraday_elapsed_hours": elapsed,
-                    "intraday_available_fraction": len(available) / elapsed,
-                }
-                latest = max([d.end + delay for d in history] + [h.end + delay for h in available])
-                if latest >= as_of or not all(math.isfinite(v) for v in features.values()):
-                    raise ValueError("feature boundary or finite-value invariant failed")
-                examples.append(
-                    Example(
-                        household,
-                        target_day,
-                        issuance,
-                        as_of,
-                        target.start,
-                        target.end,
-                        target.end + delay,
-                        latest,
-                        target.liters,
-                        week7,
-                        features,
-                        split_of(target_day, config.split),
-                    )
-                )
+                if exclusion is not None:
+                    excluded.append(exclusion)
+                elif example is not None:
+                    examples.append(example)
         target_day += timedelta(days=1)
     # Each issuance retains its own eligible sample; paired comparisons use the intersection.
     keys = {

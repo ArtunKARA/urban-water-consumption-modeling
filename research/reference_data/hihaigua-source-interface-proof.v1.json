@@ -1,0 +1,63 @@
+{
+  "schema": "urban-water.hihaigua-source-interface-proof.v1",
+  "prepared_directory": "var\\research\\hihaigua\\v2\\prepared\\6bb909deb2f7-e801092930ce",
+  "source_manifest_sha256": "9e099b9ea4d3d47c0855719f6af8bb9047e69f896bf728fcfe805062e909fef7",
+  "unit_policy_sha256": "6bb909deb2f76883765fc1ef193c5172109a9661d559429f44e9a505daed445d",
+  "runner_sha256": "77a2b15e83e182a4ff7a3755d5463154426a8b39d09f4ad2e0029055c232ebac",
+  "components": {
+    "hotWater": {
+      "source_rows": 723890,
+      "contract_valid_rows": 723889,
+      "contract_invalid_rows": 1,
+      "contract_issues": {
+        "invalid_contract": 1
+      },
+      "valid_rows_by_stream": {
+        "HIHAIGUA-H00-hotWater": 73227,
+        "HIHAIGUA-H01-hotWater": 67204,
+        "HIHAIGUA-H02-hotWater": 73604,
+        "HIHAIGUA-H03-hotWater": 73634,
+        "HIHAIGUA-H04-hotWater": 72886,
+        "HIHAIGUA-H05-hotWater": 70236,
+        "HIHAIGUA-H06-hotWater": 72621,
+        "HIHAIGUA-H07-hotWater": 73511,
+        "HIHAIGUA-H08-hotWater": 73245,
+        "HIHAIGUA-H09-hotWater": 73721
+      },
+      "csv_bytes": 210470648,
+      "csv_sha256": "fe92c14bd156566448e6d5c6e5ab7ae294925cc16b5735c2c530dd69203f62c3",
+      "normalizer": "mapped_csv_v1",
+      "unit": "m3",
+      "receipt_basis": "research_archive_import",
+      "physical_quality_validated_by_contract": false
+    },
+    "water": {
+      "source_rows": 723904,
+      "contract_valid_rows": 723904,
+      "contract_invalid_rows": 0,
+      "contract_issues": {},
+      "valid_rows_by_stream": {
+        "HIHAIGUA-H00-water": 73238,
+        "HIHAIGUA-H01-water": 67208,
+        "HIHAIGUA-H02-water": 73604,
+        "HIHAIGUA-H03-water": 73641,
+        "HIHAIGUA-H04-water": 72873,
+        "HIHAIGUA-H05-water": 70262,
+        "HIHAIGUA-H06-water": 72617,
+        "HIHAIGUA-H07-water": 73515,
+        "HIHAIGUA-H08-water": 73245,
+        "HIHAIGUA-H09-water": 73701
+      },
+      "csv_bytes": 204031026,
+      "csv_sha256": "03843b04ad30ddbe45d64d5d56ac243380852de70b011bc2e46bb365d002b157",
+      "normalizer": "mapped_csv_v1",
+      "unit": "m3",
+      "receipt_basis": "research_archive_import",
+      "physical_quality_validated_by_contract": false
+    }
+  },
+  "verified": true,
+  "database_published": false,
+  "model_trained": false,
+  "caveat": "Counter decreases and sampling gaps need downstream quality handling; contract validity is not complete coverage or leak truth."
+}

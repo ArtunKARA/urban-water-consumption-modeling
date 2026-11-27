@@ -1,7 +1,12 @@
 # İlk model eğitim planı
 
 Durum: **ana araştırma planı taslak; F01 için sınırlı açık veri deneyi çalıştırıldı**.
-Son güncelleme: 4 Kasım 2026.
+Son güncelleme: 5 Kasım 2026.
+
+[hihAigua UTC arşiv deneyi](../hihaigua-forecast-reference.md) de sınırlı F01
+referansı olarak çalıştırıldı. Soğuk/sıcak su, 18:00/23:00, varsayımsal 0/15 dakika
+erişim ve iki hane holdout ayrı raporlanıyor. Doğrulanmış yerel takvim veya canlı
+saha sonucu değil; genel kaynak hazır bayrakları ve ana tez takvimi değişmedi.
 
 [Aalborg günlük referans deneyi](../daily-forecast-reference.md), ayrı Kopenhag
 takvimi ve açık erişim varsayımıyla ilk geçmiş/gün içi modellerini çalıştırdı.
@@ -205,3 +210,4 @@ Gerçek kimlik kodları eşleştirme içindir; varsayılan girdi özelliği değ
 | 2026-10-27 | 3 | Eğitim/değerlendirme rolleri, koşullu varyantlar, erişim zamanı ve referans hacim temeli MF01–MF10 denetimiyle netleştirildi. |
 | 2026-10-27 | 4 | Kullanıcı iki günlük tahmin saatini, iki profil yaklaşımını ve üç senaryo ailesini seçti. Eşlenmiş raporlama ve gün içi özellik tanımı eklendi. |
 | 2026-11-04 | 5 | F01 için ayrı Aalborg referans protokolü, zaman/hane ayrımı ve ilk point-forecast sonuçları kaydedildi; ana tez kapsamı açık tutuldu. |
+| 2026-11-05 | 6 | hihAigua için ayrı UTC arşiv F01 deneyi, gecikme varsayımları, aralıklı hedef raporu ve ilk yöntem sonuçları çalıştırıldı. |

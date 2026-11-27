@@ -1,12 +1,15 @@
 import argparse
 import json
 import os
+from collections.abc import Callable, Sequence
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 from urban_water.backup import create_backup, restore_backup
 from urban_water.datasets import freeze, verify_dataset
 from urban_water.db import connect, migrate
+from urban_water.delivery import deliver
 from urban_water.ingestion import accept, retry
 from urban_water.processing import summarize
 from urban_water.registry import seed_synthetic
@@ -17,7 +20,8 @@ from urban_water_contracts import Measurement
 from urban_water_simulator import generate
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI argument parser for all urban-water commands."""
     parser = argparse.ArgumentParser(description="Urban water research infrastructure")
     parser.add_argument(
         "--env-file", type=Path, help="Explicit environment file; shell variables win"
@@ -39,6 +43,17 @@ def main() -> None:
     collection = sub.add_parser("collect", help="Acquire a configured file/HTTP source point")
     collection.add_argument("name")
     collection.add_argument("--config", type=Path, required=True)
+    delivery = sub.add_parser("deliver", help="Ingest, summarize, evaluate, and report a delivery")
+    delivery.add_argument("name", nargs="?", default="meter_readings")
+    delivery.add_argument("--config", type=Path, required=True)
+    delivery.add_argument("--registry", type=Path)
+    delivery.add_argument("--output-dir", type=Path)
+    delivery.add_argument("--target-day", type=date.fromisoformat)
+    delivery.add_argument("--protocol", type=Path)
+    delivery.add_argument("--no-forecast", action="store_true")
+    delivery.add_argument("--household-context", type=Path)
+    delivery.add_argument("--regional-total", type=Path)
+    delivery.add_argument("--meter-error-curve", type=Path)
     registration = sub.add_parser("register", help="Import explicit household/meter relationships")
     registration.add_argument("source", type=Path)
     reprocess = sub.add_parser("retry")
@@ -54,63 +69,98 @@ def main() -> None:
         command.add_argument("--pg-bin", type=Path)
         if name == "restore":
             command.add_argument("--storage-root", required=True, type=Path)
-    args = parser.parse_args()
-    try:
-        if args.command == "contract":
-            result = Measurement.model_json_schema()
-        elif args.command == "simulate":
-            result = generate(args.directory, args.households, args.days, args.seed)
-        else:
-            settings = Settings.from_env(args.env_file)
-            if args.command == "migrate":
-                result = {"applied": migrate(settings)}
-            elif args.command == "seed":
-                seed_synthetic(settings, args.households, args.kind)
-                result = {"seeded": args.households, "kind": args.kind}
-            elif args.command == "ingest":
-                result = accept(settings, args.source)
-            elif args.command == "collect":
-                result = collect(settings, args.config, args.name)
-            elif args.command == "register":
-                result = register_file(settings, args.source)
-            elif args.command == "retry":
-                retry(settings, args.source_id)
-                result = {"requeued": args.source_id}
-            elif args.command == "summarize":
-                result = summarize(settings, args.grain)
-            elif args.command == "freeze":
-                result = freeze(settings, args.grain)
-            elif args.command == "verify-dataset":
-                result = verify_dataset(settings, args.dataset_id)
-            elif args.command == "backup":
-                result = create_backup(settings, args.directory, args.pg_bin)
-            elif args.command == "restore":
-                dsn = os.environ.get("UW_RESTORE_DATABASE_URL")
-                if not dsn:
-                    raise ValueError("UW_RESTORE_DATABASE_URL is required")
-                target = replace(
-                    settings, database_url=dsn, storage_root=args.storage_root.resolve()
+    return parser
+
+
+def _run_seed(settings: Settings, args: argparse.Namespace) -> dict:
+    seed_synthetic(settings, args.households, args.kind)
+    return {"seeded": args.households, "kind": args.kind}
+
+
+def _run_retry(settings: Settings, args: argparse.Namespace) -> dict:
+    retry(settings, args.source_id)
+    return {"requeued": args.source_id}
+
+
+def _run_restore(settings: Settings, args: argparse.Namespace) -> object:
+    dsn = os.environ.get("UW_RESTORE_DATABASE_URL")
+    if not dsn:
+        raise ValueError("UW_RESTORE_DATABASE_URL is required")
+    target = replace(settings, database_url=dsn, storage_root=args.storage_root.resolve())
+    return restore_backup(target, args.directory, args.pg_bin)
+
+
+def _run_deliver(settings: Settings, args: argparse.Namespace) -> dict:
+    return deliver(
+        settings,
+        args.config,
+        args.name,
+        registry_path=args.registry,
+        output_dir=args.output_dir,
+        target_day=args.target_day,
+        protocol_path=args.protocol,
+        no_forecast=args.no_forecast,
+        household_context_path=args.household_context,
+        regional_total_path=args.regional_total,
+        meter_error_curve_path=args.meter_error_curve,
+    )
+
+
+def _query_status(settings: Settings) -> dict:
+    with connect(settings) as conn:
+        return {
+            "jobs": list(
+                conn.execute(
+                    "SELECT id,source_id,state,attempts,max_attempts,"
+                    "checkpoint,error_code FROM job ORDER BY id"
                 )
-                result = restore_backup(target, args.directory, args.pg_bin)
-            else:
-                with connect(settings) as conn:
-                    result = {
-                        "jobs": list(
-                            conn.execute(
-                                "SELECT id,source_id,state,attempts,max_attempts,"
-                                "checkpoint,error_code FROM job ORDER BY id"
-                            )
-                        ),
-                        "quality": list(
-                            conn.execute(
-                                "SELECT source_id,code,count(*) AS count "
-                                "FROM quality_issue GROUP BY source_id,code"
-                            )
-                        ),
-                        "measurements": conn.execute(
-                            "SELECT count(*) AS n FROM measurement"
-                        ).fetchone()["n"],
-                    }
+            ),
+            "quality": list(
+                conn.execute(
+                    "SELECT source_id,code,count(*) AS count "
+                    "FROM quality_issue GROUP BY source_id,code"
+                )
+            ),
+            "measurements": conn.execute("SELECT count(*) AS n FROM measurement").fetchone()["n"],
+        }
+
+
+_SETTINGS_COMMANDS: dict[str, Callable[[Settings, argparse.Namespace], object]] = {
+    "migrate": lambda settings, _args: {"applied": migrate(settings)},
+    "seed": _run_seed,
+    "ingest": lambda settings, args: accept(settings, args.source),
+    "collect": lambda settings, args: collect(settings, args.config, args.name),
+    "deliver": _run_deliver,
+    "register": lambda settings, args: register_file(settings, args.source),
+    "retry": _run_retry,
+    "summarize": lambda settings, args: summarize(settings, args.grain),
+    "freeze": lambda settings, args: freeze(settings, args.grain),
+    "verify-dataset": lambda settings, args: verify_dataset(settings, args.dataset_id),
+    "backup": lambda settings, args: create_backup(settings, args.directory, args.pg_bin),
+    "restore": _run_restore,
+    "status": lambda settings, _args: _query_status(settings),
+}
+
+
+def dispatch_command(args: argparse.Namespace) -> object:
+    """Dispatch parsed CLI arguments to the explicit command handler."""
+    if args.command == "contract":
+        return Measurement.model_json_schema()
+    if args.command == "simulate":
+        return generate(args.directory, args.households, args.days, args.seed)
+    handler = _SETTINGS_COMMANDS.get(args.command)
+    if handler is None:
+        raise ValueError(f"unsupported command: {args.command!r}")
+    settings = Settings.from_env(args.env_file)
+    return handler(settings, args)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """CLI entrypoint: parse arguments, execute command, and emit JSON output."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        result = dispatch_command(args)
         print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
     except Exception as exc:
         # Do not print DSNs, source content, database query parameters or participant data.

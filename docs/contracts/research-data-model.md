@@ -298,8 +298,13 @@ okunabilmesi için her kutudan kaynak envanterine ayrı ok çizilmemiştir.
   birlikte toplanmaz.
 - Eksik ölçüm sıfır tüketim veya cihaz kesintisi olarak yorumlanmaz. Yanıtlarda
   sıfır, bilinmeyen, yanıtlanmamış ve uygulanamaz ayrı tutulur.
-- Eski gelir ve konut sınıfları kaynak sözlüğüyle korunur; yeni anket kategorilerine
-  kanıtsız dönüşüm yapılmaz. `8+` kişi tam sekiz kişi kabul edilmez.
+- Eski gelir ve konut sınıfları kaynak sözlüğüyle korunur. Kurumsal gelir etiketleri
+  anket bantlarına dönüştürülmez. `8+` kişi tam sekiz kişi kabul edilmez.
+- Kasım 2026 G01 bantları aylık net hane gelirine uygulanır. İlk bant 0 TL’yi
+  kapsar ve 30.000 TL’nin altında biter. Düşük bant 30.000 TL’den başlar ve
+  60.000 TL’nin altında biter. Orta bant 60.000–125.000 TL’yi iki sınır dahil
+  kapsar. Yüksek bant 125.000 TL’nin üzerindedir. Eşikler Ocak 2027’de
+  güncellenecek. Görüşme tarihi ve anket sürümü yanıtla birlikte saklanır.
 - Profil, kurulum ve kaynak zamanları korunur. Sonradan öğrenilen bilgi geçmiş
   tahmin deneylerine sızdırılmaz. Dönemler başlangıç dahil, bitiş hariçtir.
 - JSON Schema yapısal doğrulama sağlar. Kimlik tekilliği, referansların çözülmesi,

@@ -1,0 +1,70 @@
+{
+  "schema": "urban-water.counter-day-litres.v1",
+  "prepared_at_utc": "2026-11-05T11:53:39.478427+00:00",
+  "prepared_directory": "var\\research\\hihaigua\\v2\\litre-days\\97070532f9864e8f9f34a7e0e1f58e20",
+  "source_daily_directory": "var\\research\\hihaigua\\v2\\counter-days\\a2ba8bcf614e45aabf38bffdafb0c51c",
+  "daily_manifest_sha256": "86535dbc84705b58e48d10b0366d4dd4b4faeb6a382049d2749a618945a739b0",
+  "unit_policy_sha256": "6bb909deb2f76883765fc1ef193c5172109a9661d559429f44e9a505daed445d",
+  "manuscript_sha256": "824c96322d83653760e2c7c8a8236d15647b2c5d30e2a77ce2a89cac805946b9",
+  "algorithm_sha256": "d852819a302497335790cfcdacd68f5ff93a3014b3171467ec70d86fb5dd3b19",
+  "runner_sha256": "ac70667ae8890eb718d926f345d7f0f98e5801b5e117dddeaa831b46d8650346",
+  "components": {
+    "hotWater": {
+      "rows": 3650,
+      "statuses": {
+        "unresolved": 300,
+        "exact_counter": 3310,
+        "bounded_counter": 40
+      },
+      "maximum_bounds_width_liters": "9.0000000000000000000000000000000000000000",
+      "counter_step_liters": "1",
+      "model_training_allowed": false
+    },
+    "water": {
+      "rows": 3650,
+      "statuses": {
+        "unresolved": 298,
+        "exact_counter": 3184,
+        "bounded_counter": 168
+      },
+      "maximum_bounds_width_liters": "16.0000000000000000000000000000000000000000",
+      "counter_step_liters": "1",
+      "model_training_allowed": false
+    }
+  },
+  "artifacts": [
+    {
+      "path": "hotWater-daily-litres.parquet",
+      "sha256": "aa6121f02bbd29941b97d351cde7b64ee331e004893632990a93bf1f1eaf400e",
+      "rows": 3650
+    },
+    {
+      "path": "water-daily-litres.parquet",
+      "sha256": "d3bdb0db2bad47443c0918900c17a83618a96f7447ee4d0b8219aa3b14905b0e",
+      "rows": 3650
+    },
+    {
+      "path": "unit-policy.json",
+      "sha256": "6bb909deb2f76883765fc1ef193c5172109a9661d559429f44e9a505daed445d"
+    },
+    {
+      "path": "publication-evidence.json",
+      "sha256": "60c08906347ae2db37082928abe1cca7109c65be25a2ef76c8bbce7a4aa566df"
+    },
+    {
+      "path": "daily-manifest.json",
+      "sha256": "86535dbc84705b58e48d10b0366d4dd4b4faeb6a382049d2749a618945a739b0"
+    },
+    {
+      "path": "daily-source-manifest.json",
+      "sha256": "9e099b9ea4d3d47c0855719f6af8bb9047e69f896bf728fcfe805062e909fef7"
+    }
+  ],
+  "timezone": "UTC",
+  "clock_basis": "Explicit epoch reference; publisher GMT+1 discrepancy unresolved",
+  "model_training_allowed": false,
+  "midpoint_imputation_performed": false,
+  "whole_household_total_available": false,
+  "physical_accuracy_verified": false,
+  "receipt_basis": "research_archive_import; sample-clock label availability is not historic arrival"
+}

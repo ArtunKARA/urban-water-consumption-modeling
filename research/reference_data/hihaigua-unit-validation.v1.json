@@ -1,0 +1,61 @@
+{
+  "schema": "urban-water.hihaigua-unit-validation.v1",
+  "review_date": "2026-11-05",
+  "full_suite": {
+    "passed": 325,
+    "skipped": 0
+  },
+  "lint": "passed",
+  "format": "passed",
+  "source_interface_proof": "research/reference_data/hihaigua-source-interface-proof.v1.json",
+  "frozen_checks": {
+    "counter-days": {
+      "verified": true,
+      "artifacts": 6,
+      "rows": 7300,
+      "algorithm_matches_current": true,
+      "model_training_allowed": false,
+      "directory": "var\\research\\hihaigua\\v2\\counter-days\\a2ba8bcf614e45aabf38bffdafb0c51c",
+      "manifest_sha256": "86535dbc84705b58e48d10b0366d4dd4b4faeb6a382049d2749a618945a739b0"
+    },
+    "litre-days": {
+      "verified": true,
+      "rows": 7300,
+      "artifacts": 6,
+      "model_training_allowed": false,
+      "directory": "var\\research\\hihaigua\\v2\\litre-days\\97070532f9864e8f9f34a7e0e1f58e20",
+      "manifest_sha256": "389cb78116a3f6c74bc0b8350339c1db846a16053ae7cb404536081427f2e0b7"
+    }
+  },
+  "notebooks": [
+    {
+      "notebook": "04_hihaigua_reference.ipynb",
+      "source_sha256": "54933ce42448af81a018d879872a13c104ce162e82332d43b5cbc5a962c1aa9b",
+      "code_cells": 3,
+      "errors": 0,
+      "executed_copy": "var\\research\\hihaigua\\v2\\evidence\\executed-04_hihaigua_reference.ipynb"
+    },
+    {
+      "notebook": "05_hihaigua_counter_days.ipynb",
+      "source_sha256": "1712073fb4a8812af6223a2b037a0aec3d4feb4a132c702325a018dc6cf44348",
+      "code_cells": 3,
+      "errors": 0,
+      "executed_copy": "var\\research\\hihaigua\\v2\\evidence\\executed-05_hihaigua_counter_days.ipynb"
+    },
+    {
+      "notebook": "06_hihaigua_litre_days.ipynb",
+      "source_sha256": "75d1b6d0de97fbefc14fe497e2de9f21f803bba12611f3807e60a93eae7dda3f",
+      "code_cells": 3,
+      "errors": 0,
+      "executed_copy": "var\\research\\hihaigua\\v2\\evidence\\executed-06_hihaigua_litre_days.ipynb"
+    }
+  ],
+  "figure_visually_checked": true,
+  "database_publication_of_real_hihaigua": false,
+  "model_training": false,
+  "open_items": [
+    "GMT+1 / epoch civil-time reconciliation",
+    "historic provider availability",
+    "daily target selection and evaluation protocol"
+  ]
+}

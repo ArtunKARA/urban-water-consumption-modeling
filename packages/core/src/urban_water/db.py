@@ -8,8 +8,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from urban_water.settings import Settings
-
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
+from urban_water.workspace import PROJECT_ROOT as PROJECT_ROOT
 
 
 @contextmanager

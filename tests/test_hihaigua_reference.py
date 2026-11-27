@@ -1,4 +1,4 @@
-"""Synthetic native-format fixtures prove mechanics; public unit evidence stays pending."""
+"""Synthetic native-format fixtures prove mechanics independently of public evidence."""
 
 import csv
 import io
@@ -96,6 +96,14 @@ def native_cache(tmp_path):
         z.writestr("hihAigua_dataset/lab-generated/ts.csv", b"not field data")
         z.writestr("../must-not-extract.txt", b"untrusted extra member")
     policy = json.loads(reference.POLICY.read_text(encoding="utf-8"))
+    # Gate tests must not inherit the current real-world review decision.
+    for component in policy["components"].values():
+        component["unit_review"] = {
+            "status": "pending",
+            "unit": None,
+            "evidence_url": None,
+            "evidence_quote": None,
+        }
     policy.update(
         archive_sha256=reference.sha256(archive),
         archive_bytes=archive.stat().st_size,

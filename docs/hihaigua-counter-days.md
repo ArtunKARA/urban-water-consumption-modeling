@@ -90,9 +90,11 @@ UTC açık bir referans takvimidir. İspanyol hanelerin doğrulanmış yerel tak
 veya tezin `Europe/Istanbul` takvimi diye sunulmadı. Algoritmanın 23/25 saatlik
 günleri desteklemesi, veri setinin yerel takviminin doğrulandığı anlamına gelmez.
 
-Hacim birimi halen doğrulanmadığı için **litre dönüşümü, kanonik yayın ve model
-eğitimi kapalı**. Bu oturumda yayınevi/Zenodo uçları yeni teknik belgeyi getiremedi;
-yerel doğrulanmış arşivle devam edildi. Birim kararı değiştirilmedi.
+Bu incelemenin ilk koşumunda hacim birimi doğrulanmamıştı. Sonraki 5 Kasım
+incelemesinde yayınevi PDF'siyle m³ birimi doğrulandı. Bu v1 algoritma/politika
+yalnız kaynak birimindeki sınırları üretmeye devam eder; geçmiş koşumlar korunur.
+[Ayrı litre dönüşümü](hihaigua-unit-review.md) yeni kanıta dayanan türetimdir.
+**Model eğitimi her iki aşamada da kapalıdır.**
 
 ## Kod, dosyalar ve çalıştırma
 

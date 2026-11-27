@@ -1,34 +1,14 @@
 """Observed volume summaries; no fabricated coverage or within-interval allocation."""
 
 from collections import defaultdict
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from functools import lru_cache
 from zoneinfo import ZoneInfo
 
+from urban_water.calendar import civil_day_start as _day_start
 from urban_water.db import connect
 from urban_water.settings import Settings
 from urban_water.sources.registration import ensure_environment
-
-
-@lru_cache(maxsize=4096)
-def _day_start(day: date, zone: ZoneInfo) -> datetime:
-    """Earliest UTC boundary for a civil date; resolve midnight folds/gaps explicitly."""
-    naive = datetime.combine(day, time.min)
-    guesses = [naive.replace(tzinfo=zone, fold=fold).astimezone(UTC) for fold in (0, 1)]
-    valid = [g for g in guesses if g.astimezone(zone).replace(tzinfo=None) == naive]
-    if valid:
-        return min(valid)
-    # A skipped midnight/date has no exact wall-clock representation. Find the transition
-    # instead of normalizing to an arbitrary minute inside the new civil date.
-    low, high = sorted(guesses)
-    while high - low > timedelta(microseconds=1):
-        middle = low + (high - low) / 2
-        if middle.astimezone(zone).date() >= day:
-            high = middle
-        else:
-            low = middle
-    return high
 
 
 def _bucket(instant: datetime, grain: str, zone: ZoneInfo) -> tuple[datetime, datetime]:

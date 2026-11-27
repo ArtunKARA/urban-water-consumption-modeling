@@ -17,6 +17,27 @@ Amaç: Önce sentetik veriyle, sonra erişilebilir bir araştırma veri setiyle,
 sonunda kurum API'siyle aynı araştırma kodunu çalıştırmak. Kaynak değişimini
 bağlantı ve alan eşlemelerinde tutmak; veri anlamındaki farkları görünür kılmak.
 
+## İlk saha tesliminin provası · 26 Kasım 2026
+
+Geliştirme hedefi, ilk kurum teslimi geldiğinde aynı işleme koduyla o teslimden
+üretilebilen sonuçları tek koşumda görebilmektir. Hazırlık düzeyini, her teslim
+türünün sentetik örneğiyle aşağıdaki kabul koşullarını çalıştırarak izleyeceğiz.
+
+| Teslim | İlk koşumda beklenen çıktı | Provanın kabul koşulu |
+|---|---|---|
+| Anonim sayaç/kurulum listesi ve kısa ölçüm dosyası | Eşleşen sayaçlar, dönem, kabul ve kalite sayıları, saatlik/günlük gözlenen litre ve atanamayan hacim | Bilinen hacimler bağımsız beklenen değerle eşleşir. Yinelenen dosya toplamı artırmaz. Eksik zaman dilimi, birim veya eşleşme ilgili kayıtta açıklanır. İletim sürekliliği için gerekli gönderim sıklığı yoksa oran bilinmiyor olarak kalır. |
+| Aynı ölçümlerin başka sütun adlarıyla veya desteklenen başka taşıma yoluyla teslimi | Aynı gözlem ve kalite sonuçları | Yalnız kaynak eşlemesi veya okuyucu değişir. Eşdeğer girdilerin kanonik olayları ve toplamları karşılaştırılır. Yeni ölçüm anlamı veya biçimi için ayrı adaptör gerekir. |
+| Zaman dilimi, kapsaması ve geçmişi tahmine uygun saatlik seri | F01 için hane bazında ertesi gün tahmini, tahmin anı ve kullanılan geçmiş; gerçekleşen hedef geldiğinde hata ölçüleri | İstanbul protokolüne uygun sentetik teslimde 18.00 ve 23.00 ayrı sınanır. Ölçümün modele o anda ulaşmış olması kontrol edilir. Geçmişi yetersiz haneler gerekçesiyle raporlanır. |
+| Sonradan gelen hane bağlamı, bölge toplamı veya sayaç referans eğrisi | İlgili analiz için eşleşen kapsam ve kalan eksikler | Her analiz kendi veri önkoşulunu bildirir. Eksik ek dosya, üretilebilen temel tüketim raporunu engellemez. |
+
+İlk geliştirme sırası: mevcut `register → collect → worker → summarize → freeze`
+adımlarını tek teslim raporunda birleştir; ardından aynı sentetik paketten alınan
+saatlik snapshot'ı saha için tanımlanan F01 protokolüne bağla. Her koşumu veri
+seti kimliği, eşleme sürümü ve sonuç konumuyla takip et. Dosya ve HTTP üzerinden
+eşdeğer ölçüm teslimi bugün `scripts/prove_source_adapters.py` ile sınanabiliyor.
+Tek teslim raporu, kuruma ayrılmış çalışma ortamı ve saha F01 yolu geliştirme işidir.
+Aalborg'un arşiv, zaman ve ölçüm varsayımları kendi referans deneyinde korunur.
+
 ## Kaynak değişirken modelin gördüğü
 
 Üç giriş yolu aynı ortak yayın katmanında birleşir:

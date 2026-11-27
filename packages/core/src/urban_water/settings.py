@@ -7,6 +7,18 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
+_SUPPORTED_ENVIRONMENTS = {"synthetic", "public_research", "institutional"}
+_DEFAULT_STUDY_CODES = {
+    "synthetic": "synthetic-pilot",
+    "public_research": "public-study",
+    "institutional": "institutional-pilot",
+}
+_DEFAULT_COHORT_CODES = {
+    "synthetic": "fixture",
+    "public_research": "public",
+    "institutional": "pilot",
+}
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -24,8 +36,10 @@ class Settings:
     environment: str = "synthetic"
 
     def __post_init__(self) -> None:
-        if self.environment not in {"synthetic", "public_research"}:
-            raise ValueError("only synthetic and public_research environments are supported")
+        if self.environment not in _SUPPORTED_ENVIRONMENTS:
+            raise ValueError(
+                "only synthetic, public_research, and institutional environments are supported"
+            )
         ZoneInfo(self.timezone)
         for name in (
             "lease_seconds",
@@ -42,8 +56,8 @@ class Settings:
     def from_env(cls, env_file: Path | None = None) -> "Settings":
         load_dotenv(dotenv_path=env_file, override=False)
         environment = os.getenv("UW_ENV")
-        if environment not in {"synthetic", "public_research"}:
-            raise ValueError("UW_ENV must be synthetic or public_research")
+        if environment not in _SUPPORTED_ENVIRONMENTS:
+            raise ValueError("UW_ENV must be synthetic, public_research, or institutional")
         dsn = os.environ.get("UW_DATABASE_URL")
         root = os.environ.get("UW_STORAGE_ROOT")
         if not dsn or not root:
@@ -53,12 +67,8 @@ class Settings:
             storage_root=Path(root).resolve(),
             environment=environment,
             timezone=os.getenv("UW_TIMEZONE", "Europe/Istanbul"),
-            study_code=os.getenv(
-                "UW_STUDY_CODE", "synthetic-pilot" if environment == "synthetic" else "public-study"
-            ),
-            cohort_code=os.getenv(
-                "UW_COHORT_CODE", "fixture" if environment == "synthetic" else "public"
-            ),
+            study_code=os.getenv("UW_STUDY_CODE", _DEFAULT_STUDY_CODES[environment]),
+            cohort_code=os.getenv("UW_COHORT_CODE", _DEFAULT_COHORT_CODES[environment]),
             **{
                 name: int(os.getenv(f"UW_{name.upper()}", str(default)))
                 for name, default in (

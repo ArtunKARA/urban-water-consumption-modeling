@@ -1,0 +1,35 @@
+{
+  "schema": "urban-water.counter-forecast-validation.v1",
+  "review_date": "2026-11-05",
+  "run_directory": "var\\experiments\\hihaigua-utc-daily-v1\\d87b3fe5601449f8a64f8053377fb8e4",
+  "run_manifest_sha256": "d3779ecb6edb4c74864ebed257b9ee630c47ecc478c42d195eb4b3c04b8fff8f",
+  "full_suite": {
+    "passed": 354,
+    "skipped": 0
+  },
+  "lint": "passed",
+  "format": "passed",
+  "diff_check": "passed",
+  "counter_feature_and_frozen_run_tests": 29,
+  "notebook": {
+    "notebook": "notebooks\\07_hihaigua_utc_forecast.ipynb",
+    "source_sha256": "963899590160a24492d66c073ac331b995060f39bea55e98c160c408304224e3",
+    "code_cells": 4,
+    "errors": 0,
+    "executed_copy": "var\\experiments\\hihaigua-utc-daily-v1\\d87b3fe5601449f8a64f8053377fb8e4\\notebook-executed.ipynb",
+    "frozen_run": {
+      "verified": true,
+      "examples": 26556,
+      "predictions": 31728,
+      "files": 78,
+      "operational_readiness": false
+    }
+  },
+  "figure_visually_checked": true,
+  "coverage_candidates": 29200,
+  "predictions_unchanged_after_reporting_checks": true,
+  "operational_readiness": false,
+  "database_publication_of_real_hihaigua": false,
+  "initial_invalid_run": "var/experiments/hihaigua-utc-daily-v1/a104bb757f334629883a3db4458b89d4/erratum.json",
+  "test_outcomes_used_for_hyperparameter_selection": false
+}

@@ -1,0 +1,21 @@
+# Late intraday delivery for long-delivery (rev=2 LONG-H01 15:00-16:00 at 19:30, plus 22:00-23:00 at 23:05).
+[sources.meter_readings]
+namespace = "long-delivery"
+family = "meter_measurements"
+data_kind = "synthetic"
+reader = "local_file_v1"
+normalizer = "mapped_csv_v1"
+path = "../../var/deliveries/packages/long/measurements_late_intraday.csv"
+receipt_basis = "source_receipt"
+value_semantics = "as_delivered"
+
+[sources.meter_readings.fields]
+event_id = "reading_id"
+stream_code = "stream_code"
+revision = "revision"
+kind = "kind"
+interval_start = "period_start"
+occurred_at = "period_end"
+received_at = "arrived_at"
+value = "value"
+unit = "unit"

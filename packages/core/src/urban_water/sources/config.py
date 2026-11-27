@@ -20,7 +20,7 @@ class SourceSpec(BaseModel):
 
     namespace: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     family: Literal["meter_measurements"] = "meter_measurements"
-    data_kind: Literal["synthetic", "public_research"] = "synthetic"
+    data_kind: Literal["synthetic", "public_research", "institutional"] = "synthetic"
     reader: Literal["local_file_v1", "http_file_v1"] = "local_file_v1"
     normalizer: Literal["measurement_jsonl_v1", "mapped_csv_v1", "aalborg_daily_v1"] = (
         "measurement_jsonl_v1"
